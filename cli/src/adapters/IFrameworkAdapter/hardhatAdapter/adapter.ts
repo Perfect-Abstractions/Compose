@@ -35,6 +35,7 @@ import {
 } from "./helpers";
 import { listHardhatSignerAddresses, readHardhatAccountKeyVariable } from "./accounts";
 import { assertHardhatNodeVersion } from "../../../utils/nodeVersion";
+import { readHardhatRuntimeArtifact } from "./runtimeArtifacts";
 
 /** Framework adapter for Hardhat-based Diamond projects. */
 const MANAGED_RUNNER_RELATIVE_PATH = path.join(".compose", "hardhat", "ignition-runner.ts");
@@ -495,6 +496,8 @@ export default defineConfig({
     // hashes from the matching future in Hardhat Ignition's journal.
     return [];
   },
+
+  readRuntimeArtifact: readHardhatRuntimeArtifact,
 };
 
 export const hardhatAdapter = adapter;

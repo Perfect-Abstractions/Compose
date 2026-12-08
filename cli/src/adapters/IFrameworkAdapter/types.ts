@@ -122,3 +122,10 @@ export type SoliditySourceUnitAst = {
   nodes?: unknown[];
   [key: string]: unknown;
 };
+
+/** Compiler runtime output and positions substituted during deployment. */
+export type RuntimeArtifact = {
+  bytecode: string;
+  immutableReferences: Record<string, { start: number; length: number }[]>;
+  linkReferences: Record<string, Record<string, { start: number; length: number }[]>>;
+};

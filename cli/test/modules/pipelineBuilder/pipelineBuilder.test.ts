@@ -3,8 +3,20 @@ import { Context } from "../../../src/context/context";
 import { PipelineBuilderModule } from "../../../src/modules/pipelineBuilder/module";
 import { TestPipeline } from "../../../src/pipelines/testPipeline";
 import { ValidatePipeline } from "../../../src/pipelines/validatePipeline";
+import { StatusPipeline } from "../../../src/pipelines/statusPipeline";
 
 describe("PipelineBuilderModule", () => {
+  it("routes status to StatusPipeline", async () => {
+    const ctx = Context.create();
+    ctx.param.command = "status";
+    const execute = vi.spyOn(StatusPipeline, "execute").mockResolvedValue(ctx);
+    try {
+      expect(await PipelineBuilderModule.route(ctx)).toBe(ctx);
+      expect(execute).toHaveBeenCalledWith(ctx);
+    } finally {
+      execute.mockRestore();
+    }
+  });
   it("routes the validate command to ValidatePipeline", async () => {
     const ctx = Context.create();
     ctx.param.command = "validate";
