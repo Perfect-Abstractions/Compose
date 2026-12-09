@@ -11,12 +11,23 @@ import "../../../libraries/MulDivMod.sol" as MulDivMod;
  * @dev Minimal ERC20 interface.
  */
 interface IERC20 {
-    function balanceOf(address account) external view returns (uint256);
+    /**
+     * @notice Returns the account's asset balance.
+     * @param _account The account to check.
+     * @return The account balance.
+     */
+    function balanceOf(address _account) external view returns (uint256);
 
-    function transfer(address to, uint256 amount) external returns (bool);
+    /**
+     * @notice Transfers asset tokens.
+     * @param _to The account receiving the tokens.
+     * @param _amount The amount of tokens to transfer.
+     * @return Whether the transfer succeeded.
+     */
+    function transfer(address _to, uint256 _amount) external returns (bool);
 }
 
-/*
+/**
  * @title ERC4626RedeemMod
  * @notice Provides internal ERC-4626 redeem functions.
  */
@@ -81,13 +92,15 @@ event Transfer(address indexed _from, address indexed _to, uint256 _value);
 
 /**
  * @notice Emitted when shares are withdrawn (burned) from the vault in exchange for assets.
- * @param sender The address initiating the withdrawal (msg.sender)
- * @param receiver The address receiving the withdrawn assets
- * @param owner The account whose shares were burned
- * @param assets The amount of asset tokens withdrawn
- * @param shares The amount of shares burned for the withdrawal
+ * @param _sender The address initiating the withdrawal (msg.sender)
+ * @param _receiver The address receiving the withdrawn assets
+ * @param _owner The account whose shares were burned
+ * @param _assets The amount of asset tokens withdrawn
+ * @param _shares The amount of shares burned for the withdrawal
  */
-event Withdraw(address indexed sender, address indexed receiver, address indexed owner, uint256 assets, uint256 shares);
+event Withdraw(
+    address indexed _sender, address indexed _receiver, address indexed _owner, uint256 _assets, uint256 _shares
+);
 
 /**
  * @dev Virtual Assets and Virtual Shares
@@ -97,12 +110,16 @@ event Withdraw(address indexed sender, address indexed receiver, address indexed
  * calculations always have a minimum non-zero denominator and numerator, preventing division-by-zero errors and
  * other undesirable rounding artifacts.
  *
- * `VIRTUAL_ASSET` is a small integer, so the vault always considers itself to hold at least 1 asset.
- * `VIRTUAL_SHARE` is also a small, but higher value, so the vault always considers itself to have at least 10 shares.
+ * The conversion math adds 1 asset base unit and 10 share base units as virtual balances.
  *
  * These values are added to `totalAssets` and `totalShares` in all conversion logic throughout the vault.
  */
 uint256 constant VIRTUAL_ASSET = 1;
+
+/**
+ * @dev An empty vault quotes 10 share base units per asset base unit.
+ * Set ERC20 share metadata decimals to the asset decimals plus one for an initial 1:1 human-readable rate.
+ */
 uint256 constant VIRTUAL_SHARE = 1e1;
 
 /**
@@ -139,6 +156,7 @@ bytes32 constant ERC4626_STORAGE_POSITION = keccak256("erc4626");
 
 /**
  * @dev ERC4626-specific storage layout.
+ * @custom:storage-location erc8042:erc4626
  */
 struct ERC4626Storage {
     IERC20 asset;
@@ -168,107 +186,111 @@ function getVaultAddress() view returns (address vault) {
 
 /**
  * @dev Transfers assets held by the vault. Accepts ERC-20 tokens that return no data.
- * @param token The asset token to transfer.
- * @param to The address receiving the assets.
- * @param amount The amount of assets to transfer.
+ * @param _token The asset token to transfer.
+ * @param _to The address receiving the assets.
+ * @param _amount The amount of assets to transfer.
  */
-function safeTransfer(IERC20 token, address to, uint256 amount) {
-    if (address(token).code.length == 0) {
-        revert ERC4626NoBytecodeAtAddress(address(token));
+function safeTransfer(IERC20 _token, address _to, uint256 _amount) {
+    if (address(_token).code.length == 0) {
+        revert ERC4626NoBytecodeAtAddress(address(_token));
     }
-    bytes memory data = abi.encodeWithSelector(token.transfer.selector, to, amount);
-    (bool success, bytes memory returndata) = address(token).call(data);
+    bytes memory data = abi.encodeWithSelector(_token.transfer.selector, _to, _amount);
+    (bool success, bytes memory returndata) = address(_token).call(data);
     if (!success || (returndata.length != 0 && (returndata.length < 32 || abi.decode(returndata, (uint256)) != 1))) {
-        revert TransferFailed(address(token), getVaultAddress(), to, amount, returndata);
+        revert TransferFailed(address(_token), getVaultAddress(), _to, _amount, returndata);
     }
 }
 
 /**
  * @notice Returns the maximum number of shares that the owner can redeem.
  * @dev Returns zero if the full balance yields no assets or cannot be quoted.
- * @param owner The account whose shares can be redeemed.
+ * @param _owner The account whose shares can be redeemed.
  * @return maxShares The maximum number of redeemable shares.
  */
-function maxRedeem(address owner) view returns (uint256 maxShares) {
+function maxRedeem(address _owner) view returns (uint256 maxShares) {
     ERC20Storage storage erc20s = getERC20Storage();
-    uint256 balance = erc20s.balanceOf[owner];
+    uint256 balance = erc20s.balanceOf[_owner];
     uint256 supply = erc20s.totalSupply;
-    if (owner == address(0) || balance == 0 || balance > supply || supply > type(uint256).max - VIRTUAL_SHARE) {
+    if (_owner == address(0) || balance == 0 || balance > supply || supply > type(uint256).max - VIRTUAL_SHARE) {
         return 0;
     }
 
     ERC4626Storage storage erc4626s = getERC4626Storage();
     address token = address(erc4626s.asset);
     bytes memory data = abi.encodeCall(IERC20.balanceOf, (getVaultAddress()));
-    bool success;
-    uint256 assetBalance;
-    assembly ("memory-safe") {
-        success := staticcall(gas(), token, add(data, 0x20), mload(data), 0x00, 0x20)
-        success := and(success, iszero(lt(returndatasize(), 0x20)))
-        assetBalance := mload(0x00)
+    (bool success, bytes memory returndata) = token.staticcall(data);
+    if (!success || returndata.length < 32) {
+        return 0;
     }
-    if (!success || assetBalance > type(uint256).max - VIRTUAL_ASSET) return 0;
+
+    uint256 assetBalance = abi.decode(returndata, (uint256));
+    if (assetBalance > type(uint256).max - VIRTUAL_ASSET) {
+        return 0;
+    }
 
     uint256 assets = MulDivMod.mulDiv(assetBalance + VIRTUAL_ASSET, balance, supply + VIRTUAL_SHARE);
-    return assets == 0 ? 0 : balance;
+    if (assets == 0) {
+        return 0;
+    }
+    return balance;
 }
 
 /**
  * @notice Returns the assets received for redeeming the given shares, rounded down.
- * @param shares The number of shares to redeem.
+ * @param _shares The number of shares to redeem.
  * @return assets The amount of assets received.
  */
-function previewRedeem(uint256 shares) view returns (uint256 assets) {
+function previewRedeem(uint256 _shares) view returns (uint256 assets) {
     ERC20Storage storage erc20s = getERC20Storage();
     ERC4626Storage storage erc4626s = getERC4626Storage();
     uint256 totalAssets = erc4626s.asset.balanceOf(getVaultAddress()) + VIRTUAL_ASSET;
     uint256 totalShares = erc20s.totalSupply + VIRTUAL_SHARE;
-    return MulDivMod.mulDiv(totalAssets, shares, totalShares);
+    return MulDivMod.mulDiv(totalAssets, _shares, totalShares);
 }
 
 /**
  * @notice Burns exactly the requested number of shares from owner and sends assets to receiver.
- * @param shares The number of shares to redeem.
- * @param receiver The account receiving the assets.
- * @param owner The account whose shares are burned.
+ * @param _shares The number of shares to redeem.
+ * @param _receiver The account receiving the assets.
+ * @param _owner The account whose shares are burned.
  * @return assets The amount of assets transferred.
  */
-function redeem(uint256 shares, address receiver, address owner) returns (uint256 assets) {
-    if (receiver == address(0)) {
-        revert ERC20InvalidReceiver(receiver);
+function redeem(uint256 _shares, address _receiver, address _owner) returns (uint256 assets) {
+    if (_receiver == address(0)) {
+        revert ERC20InvalidReceiver(_receiver);
     }
-    if (owner == address(0)) {
-        revert ERC20InvalidSender(owner);
+    if (_owner == address(0)) {
+        revert ERC20InvalidSender(_owner);
     }
 
     ERC20Storage storage erc20s = getERC20Storage();
-    uint256 balance = erc20s.balanceOf[owner];
-    if (balance < shares) {
-        revert ERC4626InsufficientShares(balance, shares);
+    uint256 balance = erc20s.balanceOf[_owner];
+    if (balance < _shares) {
+        revert ERC4626InsufficientShares(balance, _shares);
     }
 
-    assets = previewRedeem(shares);
+    assets = previewRedeem(_shares);
     if (assets == 0) {
         revert ERC4626InsufficientAssets(0, 1);
     }
 
-    if (msg.sender != owner) {
-        uint256 currentAllowance = erc20s.allowance[owner][msg.sender];
-        if (currentAllowance < shares) {
-            revert ERC20InsufficientAllowance(msg.sender, currentAllowance, shares);
+    if (msg.sender != _owner) {
+        uint256 currentAllowance = erc20s.allowance[_owner][msg.sender];
+        if (currentAllowance < _shares) {
+            revert ERC20InsufficientAllowance(msg.sender, currentAllowance, _shares);
         }
         if (currentAllowance != type(uint256).max) {
-            erc20s.allowance[owner][msg.sender] = currentAllowance - shares;
+            erc20s.allowance[_owner][msg.sender] = currentAllowance - _shares;
         }
     }
 
-    erc20s.balanceOf[owner] = balance - shares;
-    erc20s.totalSupply -= shares;
-    emit Transfer(owner, address(0), shares);
+    erc20s.balanceOf[_owner] = balance - _shares;
+    erc20s.totalSupply -= _shares;
+    emit Transfer(_owner, address(0), _shares);
 
     ERC4626Storage storage erc4626s = getERC4626Storage();
-    safeTransfer(erc4626s.asset, receiver, assets);
+    safeTransfer(erc4626s.asset, _receiver, assets);
 
-    emit Withdraw(msg.sender, receiver, owner, assets, shares);
+    emit Withdraw(msg.sender, _receiver, _owner, assets, _shares);
     return assets;
 }

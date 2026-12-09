@@ -11,10 +11,15 @@ import "../../../libraries/MulDivMod.sol" as MulDivMod;
  * @dev Minimal ERC20 interface.
  */
 interface IERC20 {
-    function balanceOf(address account) external view returns (uint256);
+    /**
+     * @notice Returns the account's asset balance.
+     * @param _account The account to check.
+     * @return The account balance.
+     */
+    function balanceOf(address _account) external view returns (uint256);
 }
 
-/*
+/**
  * @title ERC4626ConvertToSharesMod
  * @notice Provides an internal ERC-4626 assets-to-shares conversion.
  */
@@ -27,12 +32,16 @@ interface IERC20 {
  * calculations always have a minimum non-zero denominator and numerator, preventing division-by-zero errors and
  * other undesirable rounding artifacts.
  *
- * `VIRTUAL_ASSET` is a small integer, so the vault always considers itself to hold at least 1 asset.
- * `VIRTUAL_SHARE` is also a small, but higher value, so the vault always considers itself to have at least 10 shares.
+ * The conversion math adds 1 asset base unit and 10 share base units as virtual balances.
  *
  * These values are added to `totalAssets` and `totalShares` in all conversion logic throughout the vault.
  */
 uint256 constant VIRTUAL_ASSET = 1;
+
+/**
+ * @dev An empty vault quotes 10 share base units per asset base unit.
+ * Set ERC20 share metadata decimals to the asset decimals plus one for an initial 1:1 human-readable rate.
+ */
 uint256 constant VIRTUAL_SHARE = 1e1;
 
 /**
@@ -68,6 +77,7 @@ bytes32 constant ERC4626_STORAGE_POSITION = keccak256("erc4626");
 
 /**
  * @dev ERC4626-specific storage layout.
+ * @custom:storage-location erc8042:erc4626
  */
 struct ERC4626Storage {
     IERC20 asset;
@@ -98,13 +108,13 @@ function getVaultAddress() view returns (address vault) {
 /**
  * @notice Returns the shares equivalent to the given assets, rounded down.
  * @dev Quotes the conversion without accounting for fees or deposit limits.
- * @param assets The amount of assets to convert.
+ * @param _assets The amount of assets to convert.
  * @return shares The equivalent number of shares.
  */
-function convertToShares(uint256 assets) view returns (uint256 shares) {
+function convertToShares(uint256 _assets) view returns (uint256 shares) {
     ERC20Storage storage erc20s = getERC20Storage();
     ERC4626Storage storage erc4626s = getERC4626Storage();
     uint256 totalShares = erc20s.totalSupply + VIRTUAL_SHARE;
     uint256 totalAssets = erc4626s.asset.balanceOf(getVaultAddress()) + VIRTUAL_ASSET;
-    return MulDivMod.mulDiv(totalShares, assets, totalAssets);
+    return MulDivMod.mulDiv(totalShares, _assets, totalAssets);
 }

@@ -9,7 +9,12 @@ pragma solidity >=0.8.30;
  * @dev Minimal interface for reading the vault's asset balance.
  */
 interface IERC20 {
-    function balanceOf(address account) external view returns (uint256);
+    /**
+     * @notice Returns the account's asset balance.
+     * @param _account The account to check.
+     * @return The account balance.
+     */
+    function balanceOf(address _account) external view returns (uint256);
 }
 
 contract ERC4626DataFacet {

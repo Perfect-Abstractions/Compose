@@ -94,6 +94,14 @@ contract ERC4626Diamond_Integration_Test is ERC4626_Base_Test {
         assertEq(ERC4626RedeemFacet(vault).maxRedeem(users.alice), 0);
     }
 
+    function test_ShouldReturnZeroMaxRedeem_WhenAssetBalanceReadReturnsShortData() external {
+        seedVault(vault, 100, 1000);
+        vault.setBalance(users.alice, 1000);
+        vm.mockCall(address(assetToken), abi.encodeWithSignature("balanceOf(address)", vault), hex"01");
+
+        assertEq(ERC4626RedeemFacet(vault).maxRedeem(users.alice), 0);
+    }
+
     function test_ShouldUseSameRoundingOverflowErrorForMintAndWithdraw() external {
         uint256 max = type(uint256).max;
 

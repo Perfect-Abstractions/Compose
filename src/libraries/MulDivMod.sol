@@ -18,57 +18,59 @@ error MulDivOverflow();
 /**
  * @notice Returns the full-precision result of a * b / denominator, rounded down.
  * @dev Uses a 512-bit intermediate product. Based on https://xn--2-umb.com/21/muldiv/.
- * @param a First operand.
- * @param b Second operand.
- * @param denominator Divisor.
+ * Recovers the high product word from modular residues and subtracts the remainder to make division exact.
+ * Divides out powers of two, shifts the high word into the low word, then computes the odd denominator's inverse.
+ * @param _a First operand.
+ * @param _b Second operand.
+ * @param _denominator Divisor.
  * @return result The rounded-down quotient.
  */
-function mulDiv(uint256 a, uint256 b, uint256 denominator) pure returns (uint256 result) {
+function mulDiv(uint256 _a, uint256 _b, uint256 _denominator) pure returns (uint256 result) {
     unchecked {
-        if (denominator == 0) revert MulDivDivisionByZero();
+        if (_denominator == 0) {
+            revert MulDivDivisionByZero();
+        }
 
         uint256 prod0;
         uint256 prod1;
 
-        /* Recover the high word of the product from its two modular residues. */
         assembly ("memory-safe") {
-            let mm := mulmod(a, b, not(0))
-            prod0 := mul(a, b)
+            let mm := mulmod(_a, _b, not(0))
+            prod0 := mul(_a, _b)
             prod1 := sub(sub(mm, prod0), lt(mm, prod0))
         }
 
         if (prod1 == 0) {
             assembly ("memory-safe") {
-                result := div(prod0, denominator)
+                result := div(prod0, _denominator)
             }
             return result;
         }
-        if (prod1 >= denominator) revert MulDivOverflow();
+        if (prod1 >= _denominator) {
+            revert MulDivOverflow();
+        }
 
-        /* Subtract the remainder from the 512-bit product to make the division exact. */
         assembly ("memory-safe") {
-            let remainder := mulmod(a, b, denominator)
+            let remainder := mulmod(_a, _b, _denominator)
             prod1 := sub(prod1, gt(remainder, prod0))
             prod0 := sub(prod0, remainder)
         }
 
-        /* Divide out powers of two, then shift the high word into the low word. */
-        uint256 twos = (~denominator + 1) & denominator;
+        uint256 twos = (~_denominator + 1) & _denominator;
         assembly ("memory-safe") {
-            denominator := div(denominator, twos)
+            _denominator := div(_denominator, twos)
             prod0 := div(prod0, twos)
             twos := add(div(sub(0, twos), twos), 1)
         }
         prod0 |= prod1 * twos;
 
-        /* Refine the odd denominator's inverse modulo 2**256. */
-        uint256 inv = (3 * denominator) ^ 2;
-        inv *= 2 - denominator * inv;
-        inv *= 2 - denominator * inv;
-        inv *= 2 - denominator * inv;
-        inv *= 2 - denominator * inv;
-        inv *= 2 - denominator * inv;
-        inv *= 2 - denominator * inv;
+        uint256 inv = (3 * _denominator) ^ 2;
+        inv *= 2 - _denominator * inv;
+        inv *= 2 - _denominator * inv;
+        inv *= 2 - _denominator * inv;
+        inv *= 2 - _denominator * inv;
+        inv *= 2 - _denominator * inv;
+        inv *= 2 - _denominator * inv;
 
         return prod0 * inv;
     }
@@ -76,15 +78,17 @@ function mulDiv(uint256 a, uint256 b, uint256 denominator) pure returns (uint256
 
 /**
  * @notice Returns the full-precision result of a * b / denominator, rounded up.
- * @param a First operand.
- * @param b Second operand.
- * @param denominator Divisor.
+ * @param _a First operand.
+ * @param _b Second operand.
+ * @param _denominator Divisor.
  * @return result The rounded-up quotient.
  */
-function mulDivRoundingUp(uint256 a, uint256 b, uint256 denominator) pure returns (uint256 result) {
-    result = mulDiv(a, b, denominator);
-    if (mulmod(a, b, denominator) != 0) {
-        if (result == type(uint256).max) revert MulDivOverflow();
+function mulDivRoundingUp(uint256 _a, uint256 _b, uint256 _denominator) pure returns (uint256 result) {
+    result = mulDiv(_a, _b, _denominator);
+    if (mulmod(_a, _b, _denominator) != 0) {
+        if (result == type(uint256).max) {
+            revert MulDivOverflow();
+        }
         result++;
     }
 }

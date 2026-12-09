@@ -11,12 +11,24 @@ import "../../../libraries/MulDivMod.sol" as MulDivMod;
  * @dev Minimal ERC20 interface.
  */
 interface IERC20 {
-    function balanceOf(address account) external view returns (uint256);
+    /**
+     * @notice Returns the account's asset balance.
+     * @param _account The account to check.
+     * @return The account balance.
+     */
+    function balanceOf(address _account) external view returns (uint256);
 
-    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+    /**
+     * @notice Transfers asset tokens from a specified account.
+     * @param _from The account sending the tokens.
+     * @param _to The account receiving the tokens.
+     * @param _amount The amount of tokens to transfer.
+     * @return Whether the transfer succeeded.
+     */
+    function transferFrom(address _from, address _to, uint256 _amount) external returns (bool);
 }
 
-/*
+/**
  * @title ERC4626DepositMod
  * @notice Provides internal ERC-4626 deposit functions.
  */
@@ -60,12 +72,12 @@ event Transfer(address indexed _from, address indexed _to, uint256 _value);
 
 /**
  * @notice Emitted when assets are deposited into the vault and corresponding shares issued.
- * @param sender The address initiating the deposit (msg.sender)
- * @param owner The account that will receive the shares
- * @param assets The amount of asset tokens deposited
- * @param shares The amount of vault shares minted
+ * @param _sender The address initiating the deposit (msg.sender)
+ * @param _owner The account that will receive the shares
+ * @param _assets The amount of asset tokens deposited
+ * @param _shares The amount of vault shares minted
  */
-event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares);
+event Deposit(address indexed _sender, address indexed _owner, uint256 _assets, uint256 _shares);
 
 /**
  * @dev Virtual Assets and Virtual Shares
@@ -75,12 +87,16 @@ event Deposit(address indexed sender, address indexed owner, uint256 assets, uin
  * calculations always have a minimum non-zero denominator and numerator, preventing division-by-zero errors and
  * other undesirable rounding artifacts.
  *
- * `VIRTUAL_ASSET` is a small integer, so the vault always considers itself to hold at least 1 asset.
- * `VIRTUAL_SHARE` is also a small, but higher value, so the vault always considers itself to have at least 10 shares.
+ * The conversion math adds 1 asset base unit and 10 share base units as virtual balances.
  *
  * These values are added to `totalAssets` and `totalShares` in all conversion logic throughout the vault.
  */
 uint256 constant VIRTUAL_ASSET = 1;
+
+/**
+ * @dev An empty vault quotes 10 share base units per asset base unit.
+ * Set ERC20 share metadata decimals to the asset decimals plus one for an initial 1:1 human-readable rate.
+ */
 uint256 constant VIRTUAL_SHARE = 1e1;
 
 /**
@@ -116,6 +132,7 @@ bytes32 constant ERC4626_STORAGE_POSITION = keccak256("erc4626");
 
 /**
  * @dev ERC4626-specific storage layout.
+ * @custom:storage-location erc8042:erc4626
  */
 struct ERC4626Storage {
     IERC20 asset;
@@ -145,22 +162,22 @@ function getVaultAddress() view returns (address vault) {
 
 /**
  * @dev Safely calls IERC20.transferFrom accounting for non-standard ERC20s.
- * @param token Token to transfer
- * @param from Source address
- * @param to Target address
- * @param amount Value to transfer
+ * @param _token Token to transfer
+ * @param _from Source address
+ * @param _to Target address
+ * @param _amount Value to transfer
  */
-function safeTransferFrom(IERC20 token, address from, address to, uint256 amount) {
-    if (address(token).code.length == 0) {
-        revert ERC4626NoBytecodeAtAddress(address(token));
+function safeTransferFrom(IERC20 _token, address _from, address _to, uint256 _amount) {
+    if (address(_token).code.length == 0) {
+        revert ERC4626NoBytecodeAtAddress(address(_token));
     }
-    bytes memory data = abi.encodeWithSelector(token.transferFrom.selector, from, to, amount);
-    (bool success, bytes memory returndata) = address(token).call(data);
+    bytes memory data = abi.encodeWithSelector(_token.transferFrom.selector, _from, _to, _amount);
+    (bool success, bytes memory returndata) = address(_token).call(data);
     if (!success) {
-        revert TransferFailed(address(token), from, to, amount, returndata);
+        revert TransferFailed(address(_token), _from, _to, _amount, returndata);
     }
     if (returndata.length > 0 && !abi.decode(returndata, (bool))) {
-        revert TransferFailed(address(token), from, to, amount, returndata);
+        revert TransferFailed(address(_token), _from, _to, _amount, returndata);
     }
 }
 
@@ -175,28 +192,28 @@ function maxDeposit(address) pure returns (uint256) {
 
 /**
  * @notice Returns the number of shares that would be minted by depositing the given `assets`.
- * @param assets Amount of asset tokens to deposit
+ * @param _assets Amount of asset tokens to deposit
  * @return shares Amount of vault shares that would be minted
  */
-function previewDeposit(uint256 assets) view returns (uint256 shares) {
+function previewDeposit(uint256 _assets) view returns (uint256 shares) {
     ERC20Storage storage erc20s = getERC20Storage();
     uint256 totalShares = erc20s.totalSupply + VIRTUAL_SHARE;
     ERC4626Storage storage erc4626s = getERC4626Storage();
     uint256 totalAssets = erc4626s.asset.balanceOf(getVaultAddress()) + VIRTUAL_ASSET;
-    shares = MulDivMod.mulDiv(totalShares, assets, totalAssets);
+    shares = MulDivMod.mulDiv(totalShares, _assets, totalAssets);
     return shares;
 }
 
 /**
  * @notice Deposits assets and mints shares to receiver.
  * @dev Pulls assets before minting so pre-transfer hooks see the pre-deposit state.
- * @param assets Amount of assets to deposit.
- * @param receiver Address to receive shares.
+ * @param _assets Amount of assets to deposit.
+ * @param _receiver Address to receive shares.
  * @return shares Amount of shares minted.
  */
-function deposit(uint256 assets, address receiver) returns (uint256 shares) {
-    if (receiver == address(0)) {
-        revert ERC20InvalidReceiver(receiver);
+function deposit(uint256 _assets, address _receiver) returns (uint256 shares) {
+    if (_receiver == address(0)) {
+        revert ERC20InvalidReceiver(_receiver);
     }
 
     ERC20Storage storage erc20s = getERC20Storage();
@@ -205,18 +222,18 @@ function deposit(uint256 assets, address receiver) returns (uint256 shares) {
     address vault = getVaultAddress();
     uint256 totalAssets_ = erc4626s.asset.balanceOf(vault) + VIRTUAL_ASSET;
 
-    shares = MulDivMod.mulDiv(totalShares_, assets, totalAssets_);
+    shares = MulDivMod.mulDiv(totalShares_, _assets, totalAssets_);
     if (shares == 0) {
         revert ERC4626InsufficientShares(0, 1);
     }
 
-    safeTransferFrom(erc4626s.asset, msg.sender, vault, assets);
+    safeTransferFrom(erc4626s.asset, msg.sender, vault, _assets);
 
     erc20s.totalSupply += shares;
-    erc20s.balanceOf[receiver] += shares;
-    emit Transfer(address(0), receiver, shares);
+    erc20s.balanceOf[_receiver] += shares;
+    emit Transfer(address(0), _receiver, shares);
 
-    emit Deposit(msg.sender, receiver, assets, shares);
+    emit Deposit(msg.sender, _receiver, _assets, shares);
 
     return shares;
 }
