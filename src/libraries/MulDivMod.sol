@@ -79,27 +79,12 @@ function mulDiv(uint256 a, uint256 b, uint256 denominator) pure returns (uint256
  * @param a First operand.
  * @param b Second operand.
  * @param denominator Divisor.
- * @param useCustomOverflow Whether rounding overflow reverts with MulDivOverflow instead of an arithmetic panic.
- * @return result The rounded-up quotient.
- */
-function mulDivRoundingUp(uint256 a, uint256 b, uint256 denominator, bool useCustomOverflow)
-    pure
-    returns (uint256 result)
-{
-    result = mulDiv(a, b, denominator);
-    if (mulmod(a, b, denominator) != 0) {
-        if (useCustomOverflow && result == type(uint256).max) revert MulDivOverflow();
-        result++;
-    }
-}
-
-/**
- * @notice Returns the full-precision result of a * b / denominator, rounded up.
- * @param a First operand.
- * @param b Second operand.
- * @param denominator Divisor.
  * @return result The rounded-up quotient.
  */
 function mulDivRoundingUp(uint256 a, uint256 b, uint256 denominator) pure returns (uint256 result) {
-    return mulDivRoundingUp(a, b, denominator, true);
+    result = mulDiv(a, b, denominator);
+    if (mulmod(a, b, denominator) != 0) {
+        if (result == type(uint256).max) revert MulDivOverflow();
+        result++;
+    }
 }

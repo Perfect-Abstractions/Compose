@@ -78,7 +78,8 @@ Withdraw
 
 Redeem
 ├── MaxRedeem
-│   └── it should return the owner's share balance
+│   ├── it should return the owner's share balance when redeemable for nonzero assets
+│   └── it should return zero if the full balance yields no assets or the asset balance read fails
 ├── PreviewRedeem
 │   └── it should quote assets rounded down using the virtual offsets
 ├── when the receiver or owner is zero, the request exceeds the maximum, or the quote is zero (including positive shares that round down to zero assets)

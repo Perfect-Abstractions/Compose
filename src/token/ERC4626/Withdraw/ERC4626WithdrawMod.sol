@@ -202,7 +202,7 @@ function previewWithdraw(uint256 assets) view returns (uint256 shares) {
     uint256 totalShares_ = erc20s.totalSupply + VIRTUAL_SHARE;
     ERC4626Storage storage erc4626s = getERC4626Storage();
     uint256 totalAssets_ = erc4626s.asset.balanceOf(getVaultAddress()) + VIRTUAL_ASSET;
-    shares = MulDivMod.mulDivRoundingUp(totalShares_, assets, totalAssets_, false);
+    shares = MulDivMod.mulDivRoundingUp(totalShares_, assets, totalAssets_);
     return shares;
 }
 
@@ -232,7 +232,7 @@ function withdraw(uint256 assets, address receiver, address owner) returns (uint
         revert ERC4626InsufficientAssets(maxWithdrawVal, assets);
     }
 
-    shares = MulDivMod.mulDivRoundingUp(totalShares_, assets, totalAssets_, false);
+    shares = MulDivMod.mulDivRoundingUp(totalShares_, assets, totalAssets_);
     if (shares == 0) {
         revert ERC4626InsufficientShares(0, 1);
     }

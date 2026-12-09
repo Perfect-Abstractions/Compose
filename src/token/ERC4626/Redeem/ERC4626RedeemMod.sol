@@ -185,12 +185,32 @@ function safeTransfer(IERC20 token, address to, uint256 amount) {
 
 /**
  * @notice Returns the maximum number of shares that the owner can redeem.
+ * @dev Returns zero if the full balance yields no assets or cannot be quoted.
  * @param owner The account whose shares can be redeemed.
  * @return maxShares The maximum number of redeemable shares.
  */
 function maxRedeem(address owner) view returns (uint256 maxShares) {
     ERC20Storage storage erc20s = getERC20Storage();
-    return erc20s.balanceOf[owner];
+    uint256 balance = erc20s.balanceOf[owner];
+    uint256 supply = erc20s.totalSupply;
+    if (owner == address(0) || balance == 0 || balance > supply || supply > type(uint256).max - VIRTUAL_SHARE) {
+        return 0;
+    }
+
+    ERC4626Storage storage erc4626s = getERC4626Storage();
+    address token = address(erc4626s.asset);
+    bytes memory data = abi.encodeCall(IERC20.balanceOf, (getVaultAddress()));
+    bool success;
+    uint256 assetBalance;
+    assembly ("memory-safe") {
+        success := staticcall(gas(), token, add(data, 0x20), mload(data), 0x00, 0x20)
+        success := and(success, iszero(lt(returndatasize(), 0x20)))
+        assetBalance := mload(0x00)
+    }
+    if (!success || assetBalance > type(uint256).max - VIRTUAL_ASSET) return 0;
+
+    uint256 assets = MulDivMod.mulDiv(assetBalance + VIRTUAL_ASSET, balance, supply + VIRTUAL_SHARE);
+    return assets == 0 ? 0 : balance;
 }
 
 /**

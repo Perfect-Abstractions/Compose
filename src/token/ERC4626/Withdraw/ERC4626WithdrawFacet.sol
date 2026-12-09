@@ -191,7 +191,7 @@ contract ERC4626WithdrawFacet {
         uint256 totalShares_ = erc20s.totalSupply + VIRTUAL_SHARE;
         ERC4626Storage storage erc4626s = getERC4626Storage();
         uint256 totalAssets_ = erc4626s.asset.balanceOf(address(this)) + VIRTUAL_ASSET;
-        shares = MulDivMod.mulDivRoundingUp(totalShares_, assets, totalAssets_, false);
+        shares = MulDivMod.mulDivRoundingUp(totalShares_, assets, totalAssets_);
         return shares;
     }
 
@@ -221,7 +221,7 @@ contract ERC4626WithdrawFacet {
             revert ERC4626InsufficientAssets(maxWithdrawVal, assets);
         }
 
-        shares = MulDivMod.mulDivRoundingUp(totalShares_, assets, totalAssets_, false);
+        shares = MulDivMod.mulDivRoundingUp(totalShares_, assets, totalAssets_);
         if (shares == 0) {
             revert ERC4626InsufficientShares(0, 1);
         }

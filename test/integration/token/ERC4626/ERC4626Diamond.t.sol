@@ -6,6 +6,7 @@ pragma solidity >=0.8.30;
  */
 
 import {ERC20ApproveFacet} from "src/token/ERC20/Approve/ERC20ApproveFacet.sol";
+import {MulDivOverflow} from "src/libraries/MulDivMod.sol";
 import {ERC20DataFacet} from "src/token/ERC20/Data/ERC20DataFacet.sol";
 import {ERC4626ConvertToAssetsFacet} from "src/token/ERC4626/ConvertToAssets/ERC4626ConvertToAssetsFacet.sol";
 import {ERC4626ConvertToSharesFacet} from "src/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesFacet.sol";
@@ -72,6 +73,37 @@ contract ERC4626Diamond_Integration_Test is ERC4626_Base_Test {
         assertEq(data.totalAssets(), 0);
         assertEq(shares.balanceOf(users.alice), 0);
         assertEq(shares.totalSupply(), 0);
+    }
+
+    function test_ShouldReturnZeroMaxRedeem_WhenEntireBalanceRoundsToZero() external {
+        ERC4626RedeemFacet redeem = ERC4626RedeemFacet(vault);
+        seedVault(vault, 100, 1000);
+        vault.setBalance(users.alice, 1);
+        vault.setBalance(users.bob, 999);
+
+        assertEq(redeem.previewRedeem(1), 0);
+        assertEq(redeem.maxRedeem(users.alice), 0);
+        assertEq(redeem.maxRedeem(users.bob), 999);
+    }
+
+    function test_ShouldReturnZeroMaxRedeem_WhenAssetBalanceReadFails() external {
+        seedVault(vault, 100, 1000);
+        vault.setBalance(users.alice, 1000);
+        vm.mockCallRevert(address(assetToken), abi.encodeWithSignature("balanceOf(address)", vault), hex"");
+
+        assertEq(ERC4626RedeemFacet(vault).maxRedeem(users.alice), 0);
+    }
+
+    function test_ShouldUseSameRoundingOverflowErrorForMintAndWithdraw() external {
+        uint256 max = type(uint256).max;
+
+        seedVault(vault, max - 2, max - 12);
+        vm.expectRevert(MulDivOverflow.selector);
+        ERC4626MintFacet(vault).previewMint(max - 1);
+
+        seedVault(vault, max - 3, max - 11);
+        vm.expectRevert(MulDivOverflow.selector);
+        ERC4626WithdrawFacet(vault).previewWithdraw(max - 1);
     }
 
     function test_ShouldMintAndWithdrawWithShareAllowanceAcrossFacets() external {

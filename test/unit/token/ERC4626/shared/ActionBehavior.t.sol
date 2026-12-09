@@ -159,8 +159,8 @@ abstract contract ExitBehavior is ActionBehavior {
         seedVault(target, actualAssets, supply);
         target.setBalance(users.alice, ownerShares);
         target.setBalance(users.bob, otherShares);
-        uint256 expected =
-            exactShares() ? ownerShares : uint256(ownerShares) * (uint256(actualAssets) + 1) / (supply + 10);
+        uint256 assetsOut = uint256(ownerShares) * (uint256(actualAssets) + 1) / (supply + 10);
+        uint256 expected = exactShares() ? (assetsOut == 0 ? 0 : ownerShares) : assetsOut;
         assertEq(limit(users.alice), expected);
     }
 
