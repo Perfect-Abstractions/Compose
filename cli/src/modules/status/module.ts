@@ -43,12 +43,14 @@ export const StatusModule = {
     project: StatusProject,
     framework: IFrameworkAdapter,
   ): Promise<ComposeContext> {
-    const compilation: StatusCompilation = { sources: {}, errors: {} };
+    const compilation: StatusCompilation = { sources: {}, errors: {}, facetErrors: {} };
     for (const name of new Set(
       project.targets.filter((target) => target.deployment).map((target) => target.diamondName),
     )) {
       try {
-        compilation.sources[name] = await resolveStatusSources(project, name);
+        const resolution = await resolveStatusSources(project, name);
+        compilation.sources[name] = resolution.sources;
+        compilation.facetErrors[name] = resolution.errors;
       } catch (error) {
         compilation.errors[name] =
           error instanceof Error ? error.message : "Source resolution failed.";
@@ -82,6 +84,7 @@ export const StatusModule = {
       compilation.sources[target.diamondName] ?? [],
       dependencies,
       compilation.compileError ?? compilation.errors[target.diamondName],
+      compilation.facetErrors[target.diamondName],
     );
     ctx.state.statusTarget = { success: true, result, error: null };
     return ctx;

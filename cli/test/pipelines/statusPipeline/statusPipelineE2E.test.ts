@@ -15,7 +15,24 @@ describe("status CLI with Anvil", () => {
       const initial = await h.runStatus();
       expect(initial.code, initial.stdout + initial.stderr).toBe(0);
       expect(initial.stdout).toContain("Facet addresses match the lock.");
-      expect(initial.stdout).toContain("Compiled runtime bytecode matches on-chain code.");
+      expect(initial.stdout).toContain("Runtime bytecode matches after metadata normalization.");
+
+      const chainBeforeSourceFailure = await h.readChainState();
+      const configWithBadSource = JSON.parse(configBefore);
+      configWithBadSource.diamonds.TestDiamond.facets.DiamondInspectFacet.contract =
+        "missing.sol:MissingInspectFacet";
+      await fs.writeFile(path.join(h.root, "compose.json"), JSON.stringify(configWithBadSource));
+      const partial = await h.runStatus();
+      expect(partial.code, partial.stdout + partial.stderr).toBe(1);
+      expect(partial.stdout).toContain("Facet addresses match the lock.");
+      expect(partial.stdout).toContain("Package facet source not found:");
+      expect(partial.stdout.match(/Comparison unavailable:/g)).toHaveLength(1);
+      expect(
+        partial.stdout.match(/Runtime bytecode matches after metadata normalization\./g),
+      ).toHaveLength(1);
+      expect(await h.readChainState()).toEqual(chainBeforeSourceFailure);
+      expect(await fs.readFile(path.join(h.root, "compose.lock"), "utf8")).toBe(lockBefore);
+      await fs.writeFile(path.join(h.root, "compose.json"), configBefore);
 
       const chainBeforeRemoval = await h.readChainState();
       const configWithRemoval = JSON.parse(configBefore);
@@ -29,7 +46,7 @@ describe("status CLI with Anvil", () => {
       expect(removal.stdout).toContain(
         "Comparison unavailable: No unambiguous local contract identity for this on-chain address.",
       );
-      expect(removal.stdout).toContain("Compiled runtime bytecode matches on-chain code.");
+      expect(removal.stdout).toContain("Runtime bytecode matches after metadata normalization.");
       expect(removal.stdout).not.toContain("Facet addresses changed.");
       expect(await h.readChainState()).toEqual(chainBeforeRemoval);
       expect(await fs.readFile(path.join(h.root, "compose.lock"), "utf8")).toBe(lockBefore);
@@ -56,7 +73,7 @@ describe("status CLI with Anvil", () => {
       expect(addition.stdout).toContain(
         "Configured locally, but no deployment record exists for this facet.",
       );
-      expect(addition.stdout).toContain("Compiled runtime bytecode matches on-chain code.");
+      expect(addition.stdout).toContain("Runtime bytecode matches after metadata normalization.");
       await fs.writeFile(path.join(h.root, "compose.json"), configBefore);
 
       await fs.writeFile(sourceFile, `${source}\n// Metadata-only change\n`);

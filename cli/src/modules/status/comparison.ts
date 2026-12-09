@@ -19,9 +19,11 @@ export async function compareDiamondStatus(
   sources: StatusSource[],
   dependencies: StatusDependencies,
   unavailableReason?: string,
+  sourceErrors: Record<string, string> = {},
 ): Promise<DiamondStatus> {
   const result = createTargetStatus(target);
   if (!target.deployment) return result;
+  result.sourceErrors = sourceErrors;
   result.unrecordedFacets = sources.filter(
     ({ name }) => !Object.hasOwn(target.deployment!.facets, name),
   );
@@ -70,9 +72,12 @@ export async function compareDiamondStatus(
       facet.reason = "No runtime bytecode found at the on-chain facet address.";
       continue;
     }
-    if (unavailableReason || candidates.length !== 1) {
+    const sourceError = facet.name ? sourceErrors[facet.name] : undefined;
+    if (sourceError || unavailableReason || candidates.length !== 1) {
       facet.reason =
-        unavailableReason ?? "No unambiguous local contract identity for this on-chain address.";
+        sourceError ??
+        unavailableReason ??
+        "No unambiguous local contract identity for this on-chain address.";
       continue;
     }
     try {

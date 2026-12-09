@@ -32,7 +32,7 @@ export function showStatus(results: DiamondStatus[]): void {
       console.log(`  ${facet.name ?? "Unidentified facet"}: ${facet.address}`);
       if (facet.sourcePath) console.log(`    Source: ${facet.sourcePath}`);
       if (facet.status === "match")
-        console.log(green("    Compiled runtime bytecode matches on-chain code."));
+        console.log(green("    Runtime bytecode matches after metadata normalization."));
       else if (facet.status === "mismatch")
         console.log(
           yellow(
@@ -53,6 +53,12 @@ export function showStatus(results: DiamondStatus[]): void {
       console.log(
         yellow("    Configured locally, but no deployment record exists for this facet."),
       );
+    }
+    for (const [name, reason] of Object.entries(result.sourceErrors ?? {})) {
+      if (result.facets.some((facet) => facet.name === name)) continue;
+      console.log();
+      console.log(`  ${name}`);
+      console.log(yellow(`    Source resolution unavailable: ${reason}`));
     }
   }
 }

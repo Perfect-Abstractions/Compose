@@ -1,12 +1,54 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StatusModule } from "../../../src/modules/status/module";
-import type { DiamondStatus } from "../../../src/modules/status/types";
+import type { DiamondStatus, StatusCompilation } from "../../../src/modules/status/types";
+import type { Hex } from "viem";
 import type { ModuleState } from "../../../src/context/types";
 import { createStatusHarness, EXTRA, FACET } from "./harness";
 
 afterEach(() => vi.restoreAllMocks());
 
 describe("StatusModule", () => {
+  it("keeps nine successful sources when one of ten facets cannot be resolved", async () => {
+    const h = await createStatusHarness();
+    try {
+      const names = Array.from({ length: 10 }, (_, index) => `Facet${index}`);
+      const addresses = names.map(
+        (_, index) => `0x${(index + 1).toString(16).padStart(40, "0")}` as Hex,
+      );
+      h.target.deployment!.facets = Object.fromEntries(
+        names.map((name, index) => [name, addresses[index]]),
+      );
+      const facets = Object.fromEntries(
+        names.map((name, index) => [
+          name,
+          index === 4
+            ? { source: "package", contract: name, package: "missing-status-package" }
+            : { source: "local", contract: `src/${name}.sol:${name}` },
+        ]),
+      );
+      h.project.config.diamonds = { Vault: { facets } };
+      h.diamond.facetAddresses.mockResolvedValue(addresses);
+      await StatusModule.compile(h.ctx, h.project, h.dependencies.framework);
+      const compilation = (h.ctx.state.statusCompile as ModuleState<StatusCompilation>).result!;
+      expect(compilation.sources.Vault.map((facet) => facet.name)).toEqual(
+        names.filter((name) => name !== "Facet4"),
+      );
+      expect(Object.keys(compilation.facetErrors.Vault)).toEqual(["Facet4"]);
+      expect(compilation.errors.Vault).toBeUndefined();
+      expect(h.framework.compile).toHaveBeenCalledOnce();
+      await StatusModule.compare(h.ctx, h.target, h.project, h.dependencies);
+      const result = (h.ctx.state.statusTarget as ModuleState<DiamondStatus>).result!;
+      expect(result.addresses).toBe("match");
+      expect(result.facets.filter((facet) => facet.status === "match")).toHaveLength(9);
+      expect(result.facets.filter((facet) => facet.status === "unavailable")).toEqual([
+        expect.objectContaining({ name: "Facet4", reason: compilation.facetErrors.Vault.Facet4 }),
+      ]);
+      expect(h.framework.readRuntimeArtifact).toHaveBeenCalledTimes(9);
+    } finally {
+      await h.cleanup();
+    }
+  });
+
   it.each([
     ["match", "0x6001600055"],
     ["mismatch", "0x6002600055"],

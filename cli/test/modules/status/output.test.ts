@@ -25,7 +25,7 @@ describe("status report formatting", () => {
     showStatus([result]);
     const lines = log.mock.calls.map((args) => args.join(" "));
     expect(lines).toContain(green("  Facet addresses match the lock."));
-    expect(lines).toContain(green("    Compiled runtime bytecode matches on-chain code."));
+    expect(lines).toContain(green("    Runtime bytecode matches after metadata normalization."));
     for (const name of ["FacetA", "FacetB"]) {
       const index = lines.findIndex((line) => line.startsWith(`  ${name}:`));
       expect(lines[index - 1]).toBe("");
@@ -36,6 +36,15 @@ describe("status report formatting", () => {
     const log = vi.spyOn(console, "log");
     showStatus([{ ...result, addresses: "changed" }]);
     expect(log).toHaveBeenCalledWith(yellow("  Facet addresses changed."));
+  });
+
+  it("shows source errors for configured facets with no recorded chain identity", () => {
+    const log = vi.spyOn(console, "log");
+    showStatus([{ ...result, sourceErrors: { MissingFacet: "Package source not found." } }]);
+    expect(log).toHaveBeenCalledWith("  MissingFacet");
+    expect(log).toHaveBeenCalledWith(
+      yellow("    Source resolution unavailable: Package source not found."),
+    );
   });
 
   it("warns about missing deployment records without claiming chain identity", () => {

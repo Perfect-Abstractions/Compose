@@ -9,6 +9,10 @@ export type StatusTarget = {
   deployment?: DiamondDeployment;
 };
 export type StatusSource = { name: string; source: ResolvedFacetSource };
+export type StatusSourceResolution = {
+  sources: StatusSource[];
+  errors: Record<string, string>;
+};
 export type StatusProject = {
   root: string;
   framework: "foundry" | "hardhat";
@@ -29,10 +33,12 @@ export type DiamondStatus = StatusTarget & {
   removed: Hex[];
   facets: FacetCodeStatus[];
   unrecordedFacets: StatusSource[];
+  sourceErrors?: Record<string, string>;
   error?: string;
 };
 export type StatusCompilation = {
   sources: Record<string, StatusSource[]>;
   errors: Record<string, string>;
+  facetErrors: Record<string, Record<string, string>>;
   compileError?: string;
 };
