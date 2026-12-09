@@ -5,6 +5,8 @@ pragma solidity >=0.8.30;
  * https://compose.diamonds
  */
 
+import "../../../libraries/MulDivMod.sol" as MulDivMod;
+
 /**
  * @dev Minimal ERC20 interface.
  */
@@ -18,16 +20,6 @@ interface IERC20 {
  * @title ERC4626RedeemMod
  * @notice Provides internal ERC-4626 redeem functions.
  */
-
-/**
- * @notice Thrown when the denominator is zero in a mulDiv operation.
- */
-error MulDivDivisionByZero();
-
-/**
- * @notice Thrown when the result of a mulDiv operation exceeds uint256.
- */
-error MulDivOverflow();
 
 /**
  * @notice Thrown when the receiver address is invalid (e.g., zero address).
@@ -175,130 +167,6 @@ function getVaultAddress() view returns (address vault) {
 }
 
 /**
- * @notice Performs full precision (a * b) / denominator computation.
- * @dev Inspired from - https://xn--2-umb.com/21/muldiv/
- * @dev Handles intermediate overflow using 512-bit math.
- *      - Computes 512-bit multiplication to detect and handle overflow.
- *      - If result fits in 256 bits, just divide.
- *      - Otherwise, adjust to make division exact, factor out powers of two, and compute inverse for precise division.
- * @param a First operand.
- * @param b Second operand.
- * @param denominator Denominator.
- * @return result The result of (a * b) / denominator.
- */
-function muldiv(uint256 a, uint256 b, uint256 denominator) pure returns (uint256 result) {
-    unchecked {
-        /**
-         * Step 1: Safety check to prevent division by zero, which would otherwise revert
-         */
-        if (denominator == 0) {
-            revert MulDivDivisionByZero();
-        }
-
-        uint256 prod0;
-        uint256 prod1;
-
-        /*
-         * Step 2: Compute the 512-bit product of a and b.
-         * prod0 contains the lower 256 bits, and prod1 contains the upper 256 bits.
-         */
-        assembly ("memory-safe") {
-            let mm := mulmod(a, b, not(0))
-            prod0 := mul(a, b)
-            prod1 := sub(sub(mm, prod0), lt(mm, prod0))
-        }
-
-        /**
-         * Step 3: Shortcut if there is no overflow (the high 256 bits are zero).
-         * - Division fits in 256-bits, so we can safely divide.
-         */
-        if (prod1 == 0) {
-            assembly ("memory-safe") {
-                result := div(prod0, denominator)
-            }
-            return result;
-        }
-
-        /**
-         * Step 4: Ensure the result fits within 256 bits.
-         * The denominator must be greater than prod1 to prevent overflow.
-         */
-        if (prod1 >= denominator) {
-            revert MulDivOverflow();
-        }
-
-        /*
-         * Step 5: Compute and subtract remainder from [prod1 prod0] to make the division exact.
-         * - Calculate the remainder of (a * b) % denominator.
-         * - Remove the remainder from the [prod1 prod0] 512-bit product so division will be exact.
-         */
-        assembly ("memory-safe") {
-            let remainder := mulmod(a, b, denominator)
-            prod1 := sub(prod1, gt(remainder, prod0))
-            prod0 := sub(prod0, remainder)
-        }
-
-        /**
-         * Step 6: Factor out powers of two from the denominator.
-         * Adjust prod0 and prepare to combine it with prod1.
-         */
-        uint256 twos = (~denominator + 1) & denominator;
-
-        assembly ("memory-safe") {
-            denominator := div(denominator, twos)
-            prod0 := div(prod0, twos)
-            twos := add(div(sub(0, twos), twos), 1)
-        }
-
-        /**
-         * Step 7: Condense the 512 bit result into 256 bits.
-         * - Move the high bits (prod1) down by multiplying by (2^256 / twos) and combining.
-         */
-        prod0 |= prod1 * twos;
-
-        /**
-         * Step 8: Compute modular inverse of denominator to enable division modulo 2**256.
-         * - Newton-Raphson iterations are used to compute the inverse efficiently.
-         * - The result is now: prod0 * inverse(denominator) mod 2**256 is the answer.
-         * - Unrolling the iterations since denominator is odd here (twos were factored out).
-         */
-        uint256 inv = (3 * denominator) ^ 2;
-        inv *= 2 - denominator * inv;
-        /**
-         * inverse mod 2^8
-         */
-        inv *= 2 - denominator * inv;
-        /**
-         * inverse mod 2^16
-         */
-        inv *= 2 - denominator * inv;
-        /**
-         * inverse mod 2^32
-         */
-        inv *= 2 - denominator * inv;
-        /**
-         * inverse mod 2^64
-         */
-        inv *= 2 - denominator * inv;
-        /**
-         * inverse mod 2^128
-         */
-        inv *= 2 - denominator * inv;
-        /**
-         * inverse mod 2^256
-         */
-
-        /**
-         * Step 9: Multiply prod0 by the modular inverse of denominator to get the final division result.
-         * - Since all powers of two are removed from denominator, and all high-bits are handled,
-         *   this multiplication cannot overflow and yields the exact solution.
-         */
-        result = prod0 * inv;
-        return result;
-    }
-}
-
-/**
  * @dev Transfers assets held by the vault. Accepts ERC-20 tokens that return no data.
  * @param token The asset token to transfer.
  * @param to The address receiving the assets.
@@ -335,7 +203,7 @@ function previewRedeem(uint256 shares) view returns (uint256 assets) {
     ERC4626Storage storage erc4626s = getERC4626Storage();
     uint256 totalAssets = erc4626s.asset.balanceOf(getVaultAddress()) + VIRTUAL_ASSET;
     uint256 totalShares = erc20s.totalSupply + VIRTUAL_SHARE;
-    return muldiv(totalAssets, shares, totalShares);
+    return MulDivMod.mulDiv(totalAssets, shares, totalShares);
 }
 
 /**
