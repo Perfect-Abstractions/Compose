@@ -189,40 +189,6 @@ contract ERC4626RedeemFacet {
     }
 
     /**
-     * @notice Returns the maximum number of shares that the owner can redeem.
-     * @dev Returns zero if the full balance yields no assets or cannot be quoted.
-     * @param _owner The account whose shares can be redeemed.
-     * @return maxShares The maximum number of redeemable shares.
-     */
-    function maxRedeem(address _owner) external view returns (uint256 maxShares) {
-        ERC20Storage storage erc20s = getERC20Storage();
-        uint256 balance = erc20s.balanceOf[_owner];
-        uint256 supply = erc20s.totalSupply;
-        if (_owner == address(0) || balance == 0 || balance > supply || supply > type(uint256).max - VIRTUAL_SHARE) {
-            return 0;
-        }
-
-        ERC4626Storage storage erc4626s = getERC4626Storage();
-        address token = address(erc4626s.asset);
-        bytes memory data = abi.encodeCall(IERC20.balanceOf, (address(this)));
-        (bool success, bytes memory returndata) = token.staticcall(data);
-        if (!success || returndata.length < 32) {
-            return 0;
-        }
-
-        uint256 assetBalance = abi.decode(returndata, (uint256));
-        if (assetBalance > type(uint256).max - VIRTUAL_ASSET) {
-            return 0;
-        }
-
-        uint256 assets = MulDivMod.mulDiv(assetBalance + VIRTUAL_ASSET, balance, supply + VIRTUAL_SHARE);
-        if (assets == 0) {
-            return 0;
-        }
-        return balance;
-    }
-
-    /**
      * @notice Returns the assets received for redeeming the given shares, rounded down.
      * @param _shares The number of shares to redeem.
      * @return assets The amount of assets received.
@@ -233,6 +199,21 @@ contract ERC4626RedeemFacet {
         uint256 totalAssets = erc4626s.asset.balanceOf(address(this)) + VIRTUAL_ASSET;
         uint256 totalShares = erc20s.totalSupply + VIRTUAL_SHARE;
         return MulDivMod.mulDiv(totalAssets, _shares, totalShares);
+    }
+
+    /**
+     * @notice Returns the maximum number of shares that the owner can redeem.
+     * @dev Returns zero if the owner's full share balance rounds down to zero assets.
+     * @param _owner The account whose shares can be redeemed.
+     * @return maxShares The maximum number of redeemable shares.
+     */
+    function maxRedeem(address _owner) external view returns (uint256 maxShares) {
+        ERC20Storage storage erc20s = getERC20Storage();
+        uint256 balance = erc20s.balanceOf[_owner];
+        if (balance == 0 || quoteRedeem(balance) == 0) {
+            return 0;
+        }
+        return balance;
     }
 
     /**
