@@ -23,6 +23,7 @@ import {
 import { CLI_ROOT } from "../../../utils/cliRoot";
 import { isSourceUnitAst, listJsonFiles, uniqueAstSources } from "../../../utils/solidityAst";
 import { yellow } from "../../../utils/terminal";
+import { readFoundryRuntimeArtifact } from "./runtimeArtifacts";
 import { ensureGitignoreEntries } from "../../../utils/gitignore";
 import {
   buildFoundryPackageJson,
@@ -317,6 +318,8 @@ const adapter: IFrameworkAdapter = {
       return undefined;
     }
   },
+
+  readRuntimeArtifact: readFoundryRuntimeArtifact,
 
   async readBroadcastTransactions(
     projectRoot: string,

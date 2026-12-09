@@ -82,6 +82,14 @@ export function buildProgram(): Command {
     .option("--redeploy", "Abandon the existing lock record and plan a fresh deployment");
 
   program
+    .command("status")
+    .description("Compare recorded facet addresses and local compiled code with on-chain state")
+    .option("--diamond <name>", "Diamond name from compose.json or compose.lock")
+    .option("--chain <chain-key>", "Only check this configured chain")
+    .option("--instance <name>", "Only check this deployment instance")
+    .option("--project-root <dir>", "Compose project directory");
+
+  program
     .command("validate")
     .description("Validate selectors and virtual storage layouts")
     .option("--project-root <dir>", "Compose project directory")

@@ -14,6 +14,8 @@ export type ResolvedChainConfig = {
 };
 
 export type ResolveChainOptions = {
+  /** Already-loaded project configuration, avoiding another filesystem read. */
+  composeJson?: unknown;
   /** Chain key; defaults to `local`. */
   chainKey?: unknown;
   /** Directory from which to search upward for compose.json. */
@@ -46,7 +48,7 @@ function interpolateRPCUrl(value: string): string {
 }
 
 /**
- * Loads and validates a chain entry from the nearest compose.json.
+ * Validates a chain entry from loaded configuration or the nearest compose.json.
  *
  * RPC URLs may contain `${NAME}` placeholders, which are resolved from the
  * process environment before the configuration is returned.
@@ -57,17 +59,18 @@ export async function resolveChainConfig(options: ResolveChainOptions = {}): Pro
   }
 
   const chainKey = options.chainKey === undefined ? "local" : options.chainKey;
-  const startDir = options.projectRoot ?? process.cwd();
-  const composePath = await findFileAncestor(startDir, "compose.json");
-  if (!composePath) {
-    throw new RPCAdapterError("RPC_INVALID_CONFIGURATION", "compose.json not found", { operation: "resolveChain" });
-  }
-
-  let composeJson: unknown;
-  try {
-    composeJson = JSON.parse(await fs.readFile(composePath, "utf8"));
-  } catch (error) {
-    throw new RPCAdapterError("RPC_INVALID_CONFIGURATION", `Unable to parse ${composePath}`, { operation: "resolveChain", cause: error });
+  let composeJson = options.composeJson;
+  if (composeJson === undefined) {
+    const startDir = options.projectRoot ?? process.cwd();
+    const composePath = await findFileAncestor(startDir, "compose.json");
+    if (!composePath) {
+      throw new RPCAdapterError("RPC_INVALID_CONFIGURATION", "compose.json not found", { operation: "resolveChain" });
+    }
+    try {
+      composeJson = JSON.parse(await fs.readFile(composePath, "utf8"));
+    } catch (error) {
+      throw new RPCAdapterError("RPC_INVALID_CONFIGURATION", `Unable to parse ${composePath}`, { operation: "resolveChain", cause: error });
+    }
   }
 
   const root = composeJson && typeof composeJson === "object" ? composeJson as Record<string, unknown> : undefined;

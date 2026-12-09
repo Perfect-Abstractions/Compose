@@ -13,6 +13,7 @@ import type {
   SignerAddressOptions,
   SolidityAstSource,
   TestCommandOptions,
+  RuntimeArtifact,
 } from "./types";
 
 /** Interface for framework-specific project scaffolding adapters. */
@@ -139,6 +140,13 @@ export interface IFrameworkAdapter {
     sourcePath: string,
     contractName: string,
   ): Promise<Hex | undefined>;
+
+  /** Read identity-checked compiler output for exact runtime-code comparison. */
+  readRuntimeArtifact?(
+    projectRoot: string,
+    sourcePath: string,
+    contractName: string,
+  ): Promise<RuntimeArtifact | undefined>;
 
   /**
    * Read the contract deployments recorded by a framework broadcast.

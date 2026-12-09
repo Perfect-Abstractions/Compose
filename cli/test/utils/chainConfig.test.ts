@@ -22,6 +22,17 @@ afterEach(async () => {
 });
 
 describe("resolveChainConfig", () => {
+  it("resolves an already-loaded configuration without a project file", async () => {
+    process.env.TEST_RPC_URL = "https://example.test/rpc";
+    await expect(resolveChainConfig({
+      projectRoot: path.join(os.tmpdir(), "not-a-compose-project"),
+      composeJson: { chains: { local: { rpc: "${TEST_RPC_URL}", chainId: 31337 } } },
+    })).resolves.toEqual({ chainKey: "local", rpcUrl: "https://example.test/rpc", chainId: 31337 });
+    await expect(resolveChainConfig({
+      composeJson: { chains: { local: { rpc: "http://localhost:8545", chainId: 0 } } },
+    })).rejects.toThrow("invalid chainId");
+  });
+
   it("defaults to the local chain", async () => {
     const root = await projectWithCompose({ chains: { local: { rpc: "http://127.0.0.1:8545", chainId: 31337 } } });
 
