@@ -5,9 +5,13 @@ pragma solidity >=0.8.30;
  * https://compose.diamonds
  */
 
-import {ERC20ApproveFacet} from "src/token/ERC20/Approve/ERC20ApproveFacet.sol";
+import {ExampleERC4626Diamond} from "src/diamond/example/ExampleERC4626Diamond.sol";
+import {IERC20} from "src/interfaces/IERC20.sol";
 import {MulDivOverflow} from "src/libraries/MulDivMod.sol";
+import {ERC20ApproveFacet} from "src/token/ERC20/Approve/ERC20ApproveFacet.sol";
 import {ERC20DataFacet} from "src/token/ERC20/Data/ERC20DataFacet.sol";
+import {ERC20MetadataFacet} from "src/token/ERC20/Metadata/ERC20MetadataFacet.sol";
+import {ERC20TransferFacet} from "src/token/ERC20/Transfer/ERC20TransferFacet.sol";
 import {ERC4626ConvertToAssetsFacet} from "src/token/ERC4626/ConvertToAssets/ERC4626ConvertToAssetsFacet.sol";
 import {ERC4626ConvertToSharesFacet} from "src/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesFacet.sol";
 import {ERC4626DataFacet} from "src/token/ERC4626/Data/ERC4626DataFacet.sol";
@@ -16,7 +20,6 @@ import {ERC4626MintFacet} from "src/token/ERC4626/Mint/ERC4626MintFacet.sol";
 import {ERC4626RedeemFacet} from "src/token/ERC4626/Redeem/ERC4626RedeemFacet.sol";
 import {ERC4626WithdrawFacet} from "src/token/ERC4626/Withdraw/ERC4626WithdrawFacet.sol";
 import {ERC4626_Base_Test} from "test/unit/token/ERC4626/ERC4626Base.t.sol";
-import {DiamondProxyHarness} from "test/utils/harnesses/diamond/DiamondProxyHarness.sol";
 import {ERC20StorageUtils} from "test/utils/storage/ERC20StorageUtils.sol";
 
 /**
@@ -29,7 +32,7 @@ contract ERC4626Diamond_Integration_Test is ERC4626_Base_Test {
 
     function setUp() public override {
         super.setUp();
-        address[] memory facets = new address[](9);
+        address[] memory facets = new address[](11);
         facets[0] = address(new ERC4626DataFacet());
         facets[1] = address(new ERC4626ConvertToSharesFacet());
         facets[2] = address(new ERC4626ConvertToAssetsFacet());
@@ -39,10 +42,29 @@ contract ERC4626Diamond_Integration_Test is ERC4626_Base_Test {
         facets[6] = address(new ERC4626RedeemFacet());
         facets[7] = address(new ERC20DataFacet());
         facets[8] = address(new ERC20ApproveFacet());
+        facets[9] = address(new ERC20MetadataFacet());
+        facets[10] = address(new ERC20TransferFacet());
 
-        vault = address(new DiamondProxyHarness(facets, users.admin));
+        vault = address(new ExampleERC4626Diamond(facets, users.admin, IERC20(address(assetToken))));
         vm.label(vault, "ERC4626Diamond");
-        configureVault(vault);
+    }
+
+    function test_ShouldUseOneToOneInitialRateInWholeTokens() external {
+        IERC20 shares = IERC20(vault);
+        uint256 oneAsset = 10 ** uint256(assetToken.decimals());
+        uint256 oneShare = 10 ** uint256(shares.decimals());
+
+        assertEq(shares.decimals(), assetToken.decimals() + 1);
+        assertEq(ERC4626ConvertToSharesFacet(vault).convertToShares(oneAsset), oneShare);
+
+        address(assetToken).mint(users.alice, oneAsset);
+        assetToken.approve(vault, oneAsset);
+        assertEq(ERC4626DepositFacet(vault).deposit(oneAsset, users.alice), oneShare);
+
+        assertTrue(shares.transfer(users.bob, oneShare));
+        setMsgSender(users.bob);
+        assertEq(ERC4626RedeemFacet(vault).redeem(oneShare, users.bob, users.bob), oneAsset);
+        assertEq(assetToken.balanceOf(users.bob), oneAsset);
     }
 
     function testFuzz_ShouldDepositAndRedeemAcrossFacets(uint64 input) external {

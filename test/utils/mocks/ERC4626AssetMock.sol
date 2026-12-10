@@ -28,6 +28,10 @@ contract ERC4626AssetMock is ERC20DataFacet {
     uint256 public observedQuoteBeforeTransfer;
     uint256 public observedQuoteAfterTransfer;
 
+    function decimals() external pure returns (uint8) {
+        return 6;
+    }
+
     function setTransferResult(TransferResult value) external {
         result = value;
     }

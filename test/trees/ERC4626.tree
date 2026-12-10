@@ -104,6 +104,8 @@ Withdrawal and redemption authorization
 Diamond integration
 ├── when the facets are installed on one diamond
 │   └── it should share the underlying asset and share storage across the routed calls
+├── when the example vault is deployed with a 6-decimal asset
+│   └── it should use 7-decimal shares and let users deposit, transfer and redeem at an initial 1:1 whole-token rate
 ├── when depositing and redeeming on the diamond
 │   └── it should keep data, quotes, balances, supply and asset payouts consistent
 ├── when the vault receives an asset transfer directly
