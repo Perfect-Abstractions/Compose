@@ -125,11 +125,7 @@ abstract contract EntryBehavior is ActionBehavior {
         assetToken.approve(target, assets);
         assetToken.setTransferResult(result);
 
-        if (result == ERC4626AssetMock.TransferResult.Malformed && !exactShares()) {
-            vm.expectRevert();
-        } else {
-            vm.expectPartialRevert(TRANSFER_FAILED);
-        }
+        vm.expectPartialRevert(TRANSFER_FAILED);
         enter(amount, users.receiver);
 
         assertEq(assetToken.balanceOf(target), 0, "vault assets");

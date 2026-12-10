@@ -159,10 +159,8 @@ contract ERC4626DepositFacet {
         }
         bytes memory data = abi.encodeWithSelector(_token.transferFrom.selector, _from, _to, _amount);
         (bool success, bytes memory returndata) = address(_token).call(data);
-        if (!success) {
-            revert TransferFailed(address(_token), _from, _to, _amount, returndata);
-        }
-        if (returndata.length > 0 && !abi.decode(returndata, (bool))) {
+        if (!success || (returndata.length != 0 && (returndata.length < 32 || abi.decode(returndata, (uint256)) != 1)))
+        {
             revert TransferFailed(address(_token), _from, _to, _amount, returndata);
         }
     }
