@@ -13,6 +13,8 @@ Importing other files into Compose facets **is not allowed**.
   import {LibOwner} from "../../../src/access/Owner/LibOwner.sol";
   ```
 
+ERC-4626 facets may import `MulDivMod.sol` for shared arithmetic.
+
 ## 2. Facets And Libraries Are Read From The Top Down
 Put your code in a facet or library in a way that it can be read from the top of the file and down to the bottom of the file, without having to jump to any other place in the file.
 
