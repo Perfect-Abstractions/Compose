@@ -180,9 +180,13 @@ function safeTransferFrom(IERC20 _token, address _from, address _to, uint256 _am
 
 /**
  * @notice Returns the maximum number of shares that can be minted for an account.
- * @return maxShares The maximum number of mintable shares.
+ * @param _receiver The account receiving the vault shares.
+ * @return maxShares Zero for the zero address, or the maximum uint256 value otherwise.
  */
-function maxMint(address) pure returns (uint256 maxShares) {
+function maxMint(address _receiver) pure returns (uint256 maxShares) {
+    if (_receiver == address(0)) {
+        return 0;
+    }
     return type(uint256).max;
 }
 

@@ -180,10 +180,13 @@ function safeTransferFrom(IERC20 _token, address _from, address _to, uint256 _am
 
 /**
  * @notice Returns the maximum amount of assets that may be deposited for an account.
- * @dev Per ERC4626, this may be unlimited. No per-account logic here.
- * @return maxAssets The maximum deposit amount (uint256 max)
+ * @param _receiver The account receiving the vault shares.
+ * @return Zero for the zero address, or the maximum uint256 value otherwise.
  */
-function maxDeposit(address) pure returns (uint256) {
+function maxDeposit(address _receiver) pure returns (uint256) {
+    if (_receiver == address(0)) {
+        return 0;
+    }
     return type(uint256).max;
 }
 

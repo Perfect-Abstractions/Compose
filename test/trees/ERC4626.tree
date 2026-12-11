@@ -36,7 +36,8 @@ ConvertToAssets
 
 Deposit
 ├── MaxDeposit
-│   └── it should return the unlimited deposit limit
+│   ├── it should return the unlimited deposit limit for a nonzero receiver
+│   └── it should return zero for the zero receiver
 ├── PreviewDeposit
 │   └── it should quote shares rounded down using the virtual offsets
 ├── when the receiver is zero
@@ -52,7 +53,8 @@ Deposit
 
 Mint
 ├── MaxMint
-│   └── it should return the unlimited mint limit
+│   ├── it should return the unlimited mint limit for a nonzero receiver
+│   └── it should return zero for the zero receiver
 ├── PreviewMint
 │   └── it should quote assets rounded up using the virtual offsets
 ├── when the receiver is zero or the quote is zero

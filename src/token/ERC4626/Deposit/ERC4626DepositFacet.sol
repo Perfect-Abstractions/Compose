@@ -167,10 +167,13 @@ contract ERC4626DepositFacet {
 
     /**
      * @notice Returns the maximum amount of assets that may be deposited for an account.
-     * @dev Per ERC4626, this may be unlimited. No per-account logic here.
-     * @return maxAssets The maximum deposit amount (uint256 max)
+     * @param _receiver The account receiving the vault shares.
+     * @return Zero for the zero address, or the maximum uint256 value otherwise.
      */
-    function maxDeposit(address) external pure returns (uint256) {
+    function maxDeposit(address _receiver) external pure returns (uint256) {
+        if (_receiver == address(0)) {
+            return 0;
+        }
         return type(uint256).max;
     }
 

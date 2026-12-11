@@ -59,6 +59,10 @@ abstract contract EntryBehavior is ActionBehavior {
         assertEq(limit(users.receiver), type(uint256).max);
     }
 
+    function test_ShouldReturnZeroEntryLimit_WhenReceiverIsZero() external view {
+        assertEq(limit(address(0)), 0);
+    }
+
     function testFuzz_ShouldQuoteEntryWithVirtualOffsets(uint64 amount, uint64 assets, uint64 shares) external {
         bool sharesIn = exactShares();
         checkQuote(amount, assets, shares, !sharesIn, sharesIn);
