@@ -42,13 +42,13 @@ Initialize `asset` when deploying the diamond. There is no public setter. The ER
 
 ### asset
 
-Returns the underlying ERC-20 address set during initialization. Use this address for asset approvals; the diamond address identifies the share token.
+Returns the address of the ERC-20 token that the vault accepts for deposits and sends on withdrawals. The diamond itself is the ERC-20 contract for shares.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function asset() view returns (address assetTokenAddress);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -59,13 +59,13 @@ Returns the underlying ERC-20 address set during initialization. Use this addres
 
 ### totalAssets
 
-Calls `balanceOf` on the asset with the vault address. This is a live balance, not a running total of deposits. It excludes the virtual asset and any assets held outside the diamond.
+Returns the amount of the underlying asset that the vault manages. Compose reads the diamond's current balance on the asset contract. This includes direct transfers but excludes virtual assets and funds held in other contracts.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function totalAssets() view returns (uint256 totalManagedAssets);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -84,7 +84,7 @@ Locates the vault configuration at `keccak256("erc4626")`.
 {`function getERC4626Storage() pure returns (ERC4626Storage storage s);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -111,4 +111,4 @@ contract ExampleDataFacet {
 }`}
 </ExpandableCode>
 
-<LastUpdated date="2026-12-13T00:00:00.000Z" />
+<LastUpdated date="2026-12-14T00:00:00.000Z" />

@@ -18,7 +18,7 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 Call these functions on the diamond. To use the same logic inside your own facet, see the [module](/docs/library/token/ERC4626/Redeem/ERC4626RedeemMod).
 
-The owner can act directly. Other callers spend a [share allowance](/docs/library/token/ERC20/Approve) granted by the owner on the diamond. A finite allowance decreases by the shares burned, without an `Approval` event. An allowance of `type(uint256).max` stays unchanged.
+The owner can call the vault directly or [approve a delegate](/docs/library/token/ERC20/Approve) on the diamond. When a delegate calls, the vault deducts the shares burned from the allowance without emitting `Approval`. An unlimited allowance of `type(uint256).max` stays unchanged.
 
 ## Storage
 
@@ -48,13 +48,13 @@ struct ERC4626Storage {
 
 ### maxRedeem
 
-Checks whether the owner's entire balance would yield at least one asset unit. This limit does not depend on the caller's share allowance.
+Returns the maximum number of shares `_owner` can redeem. The vault checks that redeeming the full balance would return at least one asset unit. A delegate's allowance does not affect this limit.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function maxRedeem(address _owner) external view returns (uint256 maxShares);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -63,7 +63,7 @@ Checks whether the owner's entire balance would yield at least one asset unit. T
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -74,13 +74,15 @@ Checks whether the owner's entire balance would yield at least one asset unit. T
 
 ### previewRedeem
 
-Quotes `floor(_shares * (totalAssets + 1) / (totalSupply + 10))`. Does not check the owner's balance or the caller's allowance.
+Estimates how many assets the receiver would get for `_shares`. The preview ignores redemption limits, the owner's balance, and allowances.
+
+`assets = floor(_shares * (totalAssets + 1) / (totalSupply + 10))`
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function previewRedeem(uint256 _shares) external view returns (uint256 assets);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -89,24 +91,24 @@ Quotes `floor(_shares * (totalAssets + 1) / (totalSupply + 10))`. Does not check
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
-    { name: "assets", type: "uint256", description: "Asset units to pay out. A zero quote is valid here but causes `redeem` to revert." }
+    { name: "assets", type: "uint256", description: "Assets the receiver would get, rounded down. If the result is zero, `redeem` reverts." }
   ]}
   showRequired={false}
 />
 
 ### redeem
 
-Checks the owner's share balance and calculates the payout. After spending any required share allowance, the vault burns `_shares` and transfers the assets to `_receiver`. A failed transfer rolls back the burn and allowance change.
+Burns exactly `_shares` from `_owner` and sends the corresponding assets to `_receiver`. The vault checks the owner's balance and any required allowance before burning shares. If the asset transfer fails, the entire redemption reverts.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function redeem(uint256 _shares, address _receiver, address _owner) external returns (uint256 assets);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -117,7 +119,7 @@ Checks the owner's share balance and calculates the payout. After spending any r
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -138,7 +140,7 @@ Call this on the **facet contract** during installation. It returns the packed s
 
 ### Transfer event
 
-The diamond emits the share burn before transferring assets: `_from` is the owner, `_to` is the zero address, and `_value` is the number of shares burned.
+The diamond emits `Transfer` when it burns shares, before sending the assets. `_from` is the owner, `_to` is `address(0)`, and `_value` is the number of shares burned.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`event Transfer(address indexed _from, address indexed _to, uint256 _value);`}
@@ -146,7 +148,7 @@ The diamond emits the share burn before transferring assets: `_from` is the owne
 
 ### Withdraw event
 
-Emitted after the asset transfer. `_sender` is the caller, `_receiver` received the assets, and `_owner` supplied the burned shares. The amounts record assets sent and shares burned.
+After transferring the assets, the vault emits `Withdraw`. It records who called the vault, how many assets `_receiver` received, and how many shares the vault burned from `_owner`.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`event Withdraw(address indexed _sender, address indexed _receiver, address indexed _owner, uint256 _assets, uint256 _shares);`}
@@ -172,7 +174,7 @@ The share owner is the zero address.
 
 ### ERC4626InsufficientShares
 
-The owner's share balance is below the requested burn. The arguments are the balance and the requested shares.
+The owner has fewer shares than the caller wants to redeem. The arguments are the balance and the requested shares.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`error ERC4626InsufficientShares(uint256 _shares, uint256 _required);`}
@@ -188,7 +190,7 @@ The payout is zero, including when zero shares were requested. The arguments are
 
 ### ERC20InsufficientAllowance
 
-The caller is not the owner and lacks permission to burn the required shares. Reports the caller, current share allowance, and required shares.
+The share allowance that `_owner` granted to the caller is too low. The error reports the caller, the remaining allowance, and the number of shares required.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`error ERC20InsufficientAllowance(address _spender, uint256 _allowance, uint256 _needed);`}
@@ -204,7 +206,7 @@ The transfer helper found no code at the token address. A preceding `balanceOf` 
 
 ### TransferFailed
 
-The token call reverted or returned a nonempty result shorter than 32 bytes or with a first word other than one. Includes the token, source, destination, amount, and raw return or revert data.
+The token call reverted or returned invalid data. The transfer helper accepts an empty response or a response whose first 32 bytes encode `true`. The error includes the token address, sender, receiver, amount, and raw response.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`error TransferFailed(address _token, address _from, address _to, uint256 _amount, bytes _reason);`}
@@ -212,10 +214,10 @@ The token call reverted or returned a nonempty result shorter than 32 bytes or w
 
 ### Quote failures
 
-A failed or malformed asset `balanceOf` response can revert a quote. `MulDivMod` reverts with `MulDivOverflow()` if the rounded quotient cannot fit in a `uint256`. Checked additions, including the virtual offsets, can also overflow.
+The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
 
 ## Integration Notes
 
-With 100 asset units and 1,000 share units outstanding, redeeming 1 share unit would return zero. A holder with only that share has a `maxRedeem` of zero. A holder of 10 share units can redeem all 10 for 1 asset unit.
+With 100 asset units and 1,000 share units outstanding, redeeming 1 share unit would return zero. A holder with only that share has a redemption limit of zero. A holder of 10 share units can redeem all 10 for 1 asset unit.
 
-<LastUpdated date="2026-12-13T00:00:00.000Z" />
+<LastUpdated date="2026-12-14T00:00:00.000Z" />

@@ -21,7 +21,7 @@ import PackageImport from '@site/src/components/docs/PackageImport';
   Import these [free functions](/docs/foundations/facets-and-modules) into your own facet. They run in the calling contract's context. For the ready-to-install selectors, see the [facet](/docs/library/token/ERC4626/Deposit/ERC4626DepositFacet).
 </Callout>
 
-The caller must approve the **diamond** on the underlying token. The vault assumes the full amount arrives and does not support fee-on-transfer assets.
+The caller must approve the **diamond** to spend the underlying asset. Compose expects the vault to receive the full amount and does not support fee-on-transfer tokens.
 
 ## Storage
 
@@ -50,13 +50,13 @@ struct ERC4626Storage {
 
 ### maxDeposit
 
-Reports the vault's deposit limit for the recipient. It does not inspect the payer's balance or approval.
+Returns the maximum amount of assets the vault accepts in a deposit for `_receiver`. The caller's asset balance and allowance do not affect this limit.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function maxDeposit(address _receiver) pure returns (uint256);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -65,24 +65,26 @@ Reports the vault's deposit limit for the recipient. It does not inspect the pay
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
-    { name: "-", type: "uint256", description: "Zero for `address(0)`; otherwise `type(uint256).max` asset units (no vault cap)." }
+    { name: "-", type: "uint256", description: "The limit is zero for `address(0)`. For any other receiver, `type(uint256).max` indicates that the vault imposes no cap." }
   ]}
   showRequired={false}
 />
 
 ### previewDeposit
 
-Quotes `floor(_assets * (totalSupply + 10) / (totalAssets + 1))` before any assets enter the vault. Ignores the receiver limit, payer balance, and allowance.
+Estimates how many shares a deposit of `_assets` would mint. The preview assumes the vault accepts the deposit and ignores the caller's balance and allowance.
+
+`shares = floor(_assets * (totalSupply + 10) / (totalAssets + 1))`
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function previewDeposit(uint256 _assets) view returns (uint256 shares);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -91,24 +93,24 @@ Quotes `floor(_assets * (totalSupply + 10) / (totalAssets + 1))` before any asse
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
-    { name: "shares", type: "uint256", description: "Share units to mint. A zero quote is valid here but causes `deposit` to revert." }
+    { name: "shares", type: "uint256", description: "Shares the receiver would get, rounded down. If the result is zero, `deposit` reverts." }
   ]}
   showRequired={false}
 />
 
 ### deposit
 
-Prices the deposit before the transfer, then pulls `_assets` from `msg.sender` into the vault. Only after that transfer succeeds does the vault increase the share supply and credit `_receiver`.
+Deposits exactly `_assets` from `msg.sender` and mints shares to `_receiver`. The vault calculates the number of shares before the transfer and mints them only after the transfer succeeds.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function deposit(uint256 _assets, address _receiver) returns (uint256 shares);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -118,7 +120,7 @@ Prices the deposit before the transfer, then pulls `_assets` from `msg.sender` i
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -137,7 +139,7 @@ Locates the share ledger at `keccak256("erc20")`.
 {`function getERC20Storage() pure returns (ERC20Storage storage s);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -154,7 +156,7 @@ Locates the vault configuration at `keccak256("erc4626")`.
 {`function getERC4626Storage() pure returns (ERC4626Storage storage s);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -171,7 +173,7 @@ Reads the current execution address. When a facet runs via `delegatecall`, this 
 {`function getVaultAddress() view returns (address vault);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -188,7 +190,7 @@ Calls `transferFrom` on the token. Accepts a successful call with empty return d
 {`function safeTransferFrom(IERC20 _token, address _from, address _to, uint256 _amount);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -204,7 +206,7 @@ Calls `transferFrom` on the token. Accepts a successful call with empty return d
 
 ### Transfer event
 
-The diamond emits the share mint first: `_from` is the zero address, `_to` is the receiver, and `_value` is the number of shares issued.
+The diamond emits `Transfer` when it mints shares. `_from` is `address(0)`, `_to` is the receiver, and `_value` is the number of new shares.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`event Transfer(address indexed _from, address indexed _to, uint256 _value);`}
@@ -212,7 +214,7 @@ The diamond emits the share mint first: `_from` is the zero address, `_to` is th
 
 ### Deposit event
 
-Emitted after the share mint. `_sender` paid the assets and `_owner` received the shares. The amounts record assets paid and shares issued.
+After minting shares, the vault emits `Deposit` with the amount of assets `_sender` deposited and the number of shares `_owner` received.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`event Deposit(address indexed _sender, address indexed _owner, uint256 _assets, uint256 _shares);`}
@@ -246,7 +248,7 @@ The transfer helper found no code at the token address. A preceding `balanceOf` 
 
 ### TransferFailed
 
-The token call reverted or returned a nonempty result shorter than 32 bytes or with a first word other than one. Includes the token, source, destination, amount, and raw return or revert data.
+The token call reverted or returned invalid data. The transfer helper accepts an empty response or a response whose first 32 bytes encode `true`. The error includes the token address, sender, receiver, amount, and raw response.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`error TransferFailed(address _token, address _from, address _to, uint256 _amount, bytes _reason);`}
@@ -254,11 +256,11 @@ The token call reverted or returned a nonempty result shorter than 32 bytes or w
 
 ### Quote failures
 
-A failed or malformed asset `balanceOf` response can revert a quote. `MulDivMod` reverts with `MulDivOverflow()` if the rounded quotient cannot fit in a `uint256`. Checked additions, including the virtual offsets, can also overflow.
+The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
 
 ## Integration Notes
 
-Approve the diamond on the underlying token. The payer is always `msg.sender`, even if someone else receives the shares. Direct transfers to the vault can change the quote between preview and execution. The base deposit has no minimum-share parameter.
+A direct transfer to the vault can reduce the number of shares a depositor receives after calling `previewDeposit`. The base `deposit` function does not let the caller set a minimum number of shares.
 
 <ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
 {`import "src/token/ERC4626/Deposit/ERC4626DepositMod.sol" as ERC4626DepositMod;
@@ -275,6 +277,6 @@ contract ExampleDepositFacet {
 }`}
 </ExpandableCode>
 
-This example acts for the caller. If the result breaches the caller's limit, the revert rolls back the entire operation, including the token transfer.
+The example uses the caller's own account. If the amount falls outside the specified limit, the entire transaction reverts, including the token transfer.
 
-<LastUpdated date="2026-12-13T00:00:00.000Z" />
+<LastUpdated date="2026-12-14T00:00:00.000Z" />

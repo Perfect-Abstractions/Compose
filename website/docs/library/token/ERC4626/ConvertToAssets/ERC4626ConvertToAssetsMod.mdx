@@ -48,13 +48,15 @@ struct ERC4626Storage {
 
 ### convertToAssets
 
-Computes `floor(_shares * (totalAssets + 1) / (totalSupply + 10))` using full-precision multiplication and division. The result is independent of the caller and does not check share ownership.
+Returns the amount of the underlying asset equivalent to `_shares` at the current exchange rate. The calculation rounds down, excludes fees, and is independent of the caller.
+
+`assets = floor(_shares * (totalAssets + 1) / (totalSupply + 10))`
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function convertToAssets(uint256 _shares) view returns (uint256 assets);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -63,7 +65,7 @@ Computes `floor(_shares * (totalAssets + 1) / (totalSupply + 10))` using full-pr
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -82,7 +84,7 @@ Locates the share ledger at `keccak256("erc20")`.
 {`function getERC20Storage() pure returns (ERC20Storage storage s);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -99,7 +101,7 @@ Locates the vault configuration at `keccak256("erc4626")`.
 {`function getERC4626Storage() pure returns (ERC4626Storage storage s);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -116,7 +118,7 @@ Reads the current execution address. When a facet runs via `delegatecall`, this 
 {`function getVaultAddress() view returns (address vault);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -129,7 +131,7 @@ Reads the current execution address. When a facet runs via `delegatecall`, this 
 
 ### Quote failures
 
-A failed or malformed asset `balanceOf` response can revert a quote. `MulDivMod` reverts with `MulDivOverflow()` if the rounded quotient cannot fit in a `uint256`. Checked additions, including the virtual offsets, can also overflow.
+The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
 
 ## Integration Notes
 
@@ -145,4 +147,4 @@ contract ExampleConvertToAssetsFacet {
 }`}
 </ExpandableCode>
 
-<LastUpdated date="2026-12-13T00:00:00.000Z" />
+<LastUpdated date="2026-12-14T00:00:00.000Z" />

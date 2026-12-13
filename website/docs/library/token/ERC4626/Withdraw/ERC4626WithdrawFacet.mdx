@@ -18,7 +18,7 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 Call these functions on the diamond. To use the same logic inside your own facet, see the [module](/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawMod).
 
-The owner can act directly. Other callers spend a [share allowance](/docs/library/token/ERC20/Approve) granted by the owner on the diamond. A finite allowance decreases by the shares burned, without an `Approval` event. An allowance of `type(uint256).max` stays unchanged.
+The owner can call the vault directly or [approve a delegate](/docs/library/token/ERC20/Approve) on the diamond. When a delegate calls, the vault deducts the shares burned from the allowance without emitting `Approval`. An unlimited allowance of `type(uint256).max` stays unchanged.
 
 ## Storage
 
@@ -48,13 +48,13 @@ struct ERC4626Storage {
 
 ### maxWithdraw
 
-Values the owner's full share balance in assets, rounding down. This limit does not depend on the caller's share allowance.
+Returns the maximum amount of assets `_owner` can withdraw. The vault converts the owner's entire share balance to assets and rounds down. A delegate's allowance does not affect this limit.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function maxWithdraw(address _owner) external view returns (uint256 maxAssets);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -63,7 +63,7 @@ Values the owner's full share balance in assets, rounding down. This limit does 
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -74,13 +74,15 @@ Values the owner's full share balance in assets, rounding down. This limit does 
 
 ### previewWithdraw
 
-Quotes `ceil(_assets * (totalSupply + 10) / (totalAssets + 1))`. Unlike `convertToShares`, this rounds the burn up. Does not check the owner's balance or the caller's allowance.
+Estimates how many shares the vault would burn to withdraw `_assets`. The preview ignores withdrawal limits, the owner's balance, and allowances. It rounds up, unlike `convertToShares`.
+
+`shares = ceil(_assets * (totalSupply + 10) / (totalAssets + 1))`
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function previewWithdraw(uint256 _assets) external view returns (uint256 shares);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -89,7 +91,7 @@ Quotes `ceil(_assets * (totalSupply + 10) / (totalAssets + 1))`. Unlike `convert
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -100,13 +102,13 @@ Quotes `ceil(_assets * (totalSupply + 10) / (totalAssets + 1))`. Unlike `convert
 
 ### withdraw
 
-Checks the owner's asset limit, calculates the shares required, and spends the caller's share allowance if needed. The vault burns the shares before sending exactly `_assets` to `_receiver`. A failed transfer rolls back the burn and allowance change.
+Sends exactly `_assets` to `_receiver` and returns the number of shares burned from `_owner`. The vault checks the withdrawal limit and any required allowance before burning shares. If the asset transfer fails, the entire withdrawal reverts.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function withdraw(uint256 _assets, address _receiver, address _owner) external returns (uint256 shares);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -117,7 +119,7 @@ Checks the owner's asset limit, calculates the shares required, and spends the c
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -138,7 +140,7 @@ Call this on the **facet contract** during installation. It returns the packed s
 
 ### Transfer event
 
-The diamond emits the share burn before transferring assets: `_from` is the owner, `_to` is the zero address, and `_value` is the number of shares burned.
+The diamond emits `Transfer` when it burns shares, before sending the assets. `_from` is the owner, `_to` is `address(0)`, and `_value` is the number of shares burned.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`event Transfer(address indexed _from, address indexed _to, uint256 _value);`}
@@ -146,7 +148,7 @@ The diamond emits the share burn before transferring assets: `_from` is the owne
 
 ### Withdraw event
 
-Emitted after the asset transfer. `_sender` is the caller, `_receiver` received the assets, and `_owner` supplied the burned shares. The amounts record assets sent and shares burned.
+After transferring the assets, the vault emits `Withdraw`. It records who called the vault, how many assets `_receiver` received, and how many shares the vault burned from `_owner`.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`event Withdraw(address indexed _sender, address indexed _receiver, address indexed _owner, uint256 _assets, uint256 _shares);`}
@@ -164,7 +166,7 @@ Either `_receiver` or `_owner` is the zero address. The argument is the rejected
 
 ### ERC4626InsufficientShares
 
-The calculated burn is zero (a zero withdrawal). The arguments are `(0, 1)`.
+Withdrawing zero assets would burn zero shares. The vault requires at least one share unit and reverts with `(0, 1)`.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`error ERC4626InsufficientShares(uint256 _shares, uint256 _required);`}
@@ -180,7 +182,7 @@ The requested amount exceeds the owner's limit. The arguments are the maximum an
 
 ### ERC20InsufficientAllowance
 
-The caller is not the owner and lacks permission to burn the required shares. Reports the caller, current share allowance, and required shares.
+The share allowance that `_owner` granted to the caller is too low. The error reports the caller, the remaining allowance, and the number of shares required.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`error ERC20InsufficientAllowance(address _spender, uint256 _allowance, uint256 _needed);`}
@@ -196,7 +198,7 @@ The transfer helper found no code at the token address. A preceding `balanceOf` 
 
 ### TransferFailed
 
-The token call reverted or returned a nonempty result shorter than 32 bytes or with a first word other than one. Includes the token, source, destination, amount, and raw return or revert data.
+The token call reverted or returned invalid data. The transfer helper accepts an empty response or a response whose first 32 bytes encode `true`. The error includes the token address, sender, receiver, amount, and raw response.
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`error TransferFailed(address _token, address _from, address _to, uint256 _amount, bytes _reason);`}
@@ -204,10 +206,10 @@ The token call reverted or returned a nonempty result shorter than 32 bytes or w
 
 ### Quote failures
 
-A failed or malformed asset `balanceOf` response can revert a quote. `MulDivMod` reverts with `MulDivOverflow()` if the rounded quotient cannot fit in a `uint256`. Checked additions, including the virtual offsets, can also overflow.
+The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
 
 ## Integration Notes
 
 For example, with 99 asset units and 1,000 share units outstanding, withdrawing 1 asset unit burns 11 share units, not 10. A delegate needs an allowance of at least 11 **share units** on the diamond.
 
-<LastUpdated date="2026-12-13T00:00:00.000Z" />
+<LastUpdated date="2026-12-14T00:00:00.000Z" />

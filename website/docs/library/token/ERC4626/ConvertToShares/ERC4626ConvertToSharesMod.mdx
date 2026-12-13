@@ -48,13 +48,15 @@ struct ERC4626Storage {
 
 ### convertToShares
 
-Computes `floor(_assets * (totalSupply + 10) / (totalAssets + 1))` using full-precision multiplication and division. The result is independent of the caller and does not check whether a deposit would succeed.
+Returns the number of shares equivalent to `_assets` at the current exchange rate. The calculation rounds down, excludes fees, and is independent of the caller.
+
+`shares = floor(_assets * (totalSupply + 10) / (totalAssets + 1))`
 
 <ExpandableCode language="solidity" maxLines={16}>
 {`function convertToShares(uint256 _assets) view returns (uint256 shares);`}
 </ExpandableCode>
 
-**Parameters:**
+**Parameters**
 
 <PropertyTable
   properties={[
@@ -63,7 +65,7 @@ Computes `floor(_assets * (totalSupply + 10) / (totalAssets + 1))` using full-pr
   showRequired={false}
 />
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -82,7 +84,7 @@ Locates the share ledger at `keccak256("erc20")`.
 {`function getERC20Storage() pure returns (ERC20Storage storage s);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -99,7 +101,7 @@ Locates the vault configuration at `keccak256("erc4626")`.
 {`function getERC4626Storage() pure returns (ERC4626Storage storage s);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -116,7 +118,7 @@ Reads the current execution address. When a facet runs via `delegatecall`, this 
 {`function getVaultAddress() view returns (address vault);`}
 </ExpandableCode>
 
-**Returns:**
+**Returns**
 
 <PropertyTable
   properties={[
@@ -129,11 +131,11 @@ Reads the current execution address. When a facet runs via `delegatecall`, this 
 
 ### Quote failures
 
-A failed or malformed asset `balanceOf` response can revert a quote. `MulDivMod` reverts with `MulDivOverflow()` if the rounded quotient cannot fit in a `uint256`. Checked additions, including the virtual offsets, can also overflow.
+The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
 
 ## Integration Notes
 
-With 100 asset units and 1,000 share units outstanding, 3 asset units convert to 30 share units. The base [deposit preview](/docs/library/token/ERC4626/Deposit/ERC4626DepositFacet#previewdeposit) rounds the same way. For an exact asset withdrawal, use [previewWithdraw](/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawFacet#previewwithdraw) instead: it rounds up.
+With 100 asset units and 1,000 share units outstanding, 3 asset units convert to 30 share units. To estimate how many shares a withdrawal would burn, use [previewWithdraw](/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawFacet#previewwithdraw). It rounds up whenever the result includes a fraction of a share unit.
 
 <ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
 {`import "src/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesMod.sol" as ERC4626ConvertToSharesMod;
@@ -145,4 +147,4 @@ contract ExampleConvertToSharesFacet {
 }`}
 </ExpandableCode>
 
-<LastUpdated date="2026-12-13T00:00:00.000Z" />
+<LastUpdated date="2026-12-14T00:00:00.000Z" />
