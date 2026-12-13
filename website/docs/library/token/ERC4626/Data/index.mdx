@@ -1,0 +1,28 @@
+---
+title: "ERC-4626 Data"
+sidebar_label: "Data"
+description: "Read the underlying token address and the balance held by the vault."
+---
+
+import DocCard, { DocCardGrid } from '@site/src/components/docs/DocCard';
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Icon from '@site/src/components/ui/Icon';
+
+<DocSubtitle children="Read the underlying token address and the balance held by the vault" />
+
+<DocCardGrid columns={2}>
+  <DocCard
+    title="ERC-4626 Data Facet"
+    description="Read vault data from the diamond"
+    href="/docs/library/token/ERC4626/Data/ERC4626DataFacet"
+    icon={<Icon name="showcase-facet" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="ERC-4626 Data Module"
+    description="Access the asset configuration and current holdings in a custom facet"
+    href="/docs/library/token/ERC4626/Data/ERC4626DataMod"
+    icon={<Icon name="box-detailed" size={28} />}
+    size="medium"
+  />
+</DocCardGrid>

@@ -10,9 +10,7 @@ import Icon from '@site/src/components/ui/Icon';
 
 # Token Standards
 
-<DocSubtitle>
-  Add fungible, non-fungible, and multi-token functionality to your diamond
-</DocSubtitle>
+<DocSubtitle children="Add token and vault functionality to your diamond" />
 
 <DocCardGrid columns={2}>
   <DocCard
@@ -20,6 +18,13 @@ import Icon from '@site/src/components/ui/Icon';
     description={"Fungible token standard, split into composable facets"}
     href="/docs/library/token/ERC20"
     icon={<Icon name="coin" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="ERC-4626"
+    description={"Tokenized vaults backed by an ERC-20 asset"}
+    href="/docs/library/token/ERC4626"
+    icon={<Icon name="package" size={28} />}
     size="medium"
   />
 </DocCardGrid>

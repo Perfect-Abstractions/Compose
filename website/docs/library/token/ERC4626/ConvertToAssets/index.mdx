@@ -1,0 +1,28 @@
+---
+title: "ERC-4626 Convert to Assets"
+sidebar_label: "Convert to Assets"
+description: "Convert a share amount to assets, rounding down."
+---
+
+import DocCard, { DocCardGrid } from '@site/src/components/docs/DocCard';
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Icon from '@site/src/components/ui/Icon';
+
+<DocSubtitle children="Convert a share amount to assets, rounding down" />
+
+<DocCardGrid columns={2}>
+  <DocCard
+    title="ERC-4626 Convert to Assets Facet"
+    description="Estimate the underlying value of a share amount"
+    href="/docs/library/token/ERC4626/ConvertToAssets/ERC4626ConvertToAssetsFacet"
+    icon={<Icon name="showcase-facet" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="ERC-4626 Convert to Assets Module"
+    description="Calculate an asset equivalent inside a custom facet"
+    href="/docs/library/token/ERC4626/ConvertToAssets/ERC4626ConvertToAssetsMod"
+    icon={<Icon name="box-detailed" size={28} />}
+    size="medium"
+  />
+</DocCardGrid>

@@ -1,0 +1,108 @@
+---
+title: "ERC-4626: Tokenized Vaults"
+sidebar_label: "ERC-4626"
+description: "Compose an ERC-4626 diamond vault backed by an ERC-20 asset."
+---
+
+import DocCard, { DocCardGrid } from '@site/src/components/docs/DocCard';
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Icon from '@site/src/components/ui/Icon';
+
+# ERC-4626: Tokenized Vaults
+
+<DocSubtitle children="Build a vault that holds one ERC-20 asset and issues ERC-20 shares" />
+
+In an [ERC-4626 vault](https://eips.ethereum.org/EIPS/eip-4626), shares represent a claim on one underlying ERC-20 token. In Compose, the diamond is both the vault and the share token. The underlying asset is a separate contract.
+
+## Facets and Modules
+
+Install the seven facets to expose the base vault interface. Each feature also has a Solidity module for use inside custom facets.
+
+<DocCardGrid columns={2}>
+  <DocCard
+    title="Data"
+    description="Read the underlying token address and the balance held by the vault"
+    href="/docs/library/token/ERC4626/Data"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Convert to Shares"
+    description="Convert an asset amount to shares, rounding down"
+    href="/docs/library/token/ERC4626/ConvertToShares"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Convert to Assets"
+    description="Convert a share amount to assets, rounding down"
+    href="/docs/library/token/ERC4626/ConvertToAssets"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Deposit"
+    description="Supply an exact amount of assets and receive shares"
+    href="/docs/library/token/ERC4626/Deposit"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Mint"
+    description="Request an exact number of shares and pay in assets"
+    href="/docs/library/token/ERC4626/Mint"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Withdraw"
+    description="Receive an exact amount of assets by burning shares"
+    href="/docs/library/token/ERC4626/Withdraw"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Redeem"
+    description="Burn an exact number of shares and receive assets"
+    href="/docs/library/token/ERC4626/Redeem"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+</DocCardGrid>
+
+## Choose an Action
+
+| Action | You specify | Preview and return value | Limit |
+| --- | --- | --- | --- |
+| `deposit` | Assets to pay | `previewDeposit`: shares minted, rounded down | `maxDeposit(receiver)` in assets |
+| `mint` | Shares to receive | `previewMint`: assets paid, rounded up | `maxMint(receiver)` in shares |
+| `withdraw` | Assets to receive | `previewWithdraw`: shares burned, rounded up | `maxWithdraw(owner)` in assets |
+| `redeem` | Shares to burn | `previewRedeem`: assets received, rounded down | `maxRedeem(owner)` in shares |
+
+Previews use the current exchange rate. They do not check limits, balances of the caller, or allowances. A preview is not a guarantee: the rate can change before the transaction executes.
+
+## Exchange Rate
+
+All amounts are in token base units. The vault adds one virtual asset and ten virtual shares **only in the conversion formulas**. Neither appears in `totalAssets()` or `totalSupply()`.
+
+- `convertToShares(assets) = floor(assets * (totalSupply + 10) / (totalAssets + 1))`
+- `convertToAssets(shares) = floor(shares * (totalAssets + 1) / (totalSupply + 10))`
+
+For example, in an empty vault, depositing 1 asset unit mints 10 share units. Minting 11 share units costs 2 asset units, even though `convertToAssets(11)` returns 1. Use the matching preview to account for the action's rounding direction.
+
+## Set Up a Diamond
+
+1. Install the seven vault facets alongside the [ERC-20](/docs/library/token/ERC20) Data, Metadata, Approve, and Transfer facets for the shares. Keep generic ERC-20 Mint and Burn facets off the vault so shares are issued and burned through vault actions.
+2. Initialize the underlying asset and share metadata during deployment. For an initial 1:1 rate in whole tokens, set share decimals to asset decimals plus one. The base vault starts at 10 share base units per asset base unit, so a 6-decimal asset pairs with 7-decimal shares.
+3. Before depositing or minting, approve the diamond as a spender on the underlying asset contract. Then call the vault action on the diamond.
+
+4. To withdraw or redeem on behalf of another holder, have the holder approve the caller on the **diamond**. This allowance is in shares, not assets.
+
+See [ExampleERC4626Diamond.sol](https://github.com/Perfect-Abstractions/Compose/blob/main/src/diamond/example/ExampleERC4626Diamond.sol) for constructor setup and [ERC4626Diamond.t.sol](https://github.com/Perfect-Abstractions/Compose/blob/main/test/integration/token/ERC4626/ERC4626Diamond.t.sol) for the facet list and a deposit, share transfer, and redeem flow.
+
+## Base Vault Assumptions
+
+- The underlying asset is a standard ERC-20 without transfer fees. The base vault does not check balance changes to adjust for fees.
+- `totalAssets()` reads the diamond's underlying token balance, so direct transfers increase total assets without issuing shares.
+- All four actions reject zero amounts. A positive deposit or redemption also reverts if its output rounds down to zero.
+- Each action reads the asset balance and share supply directly. Replacing a conversion facet or `totalAssets()` alone does not change how the other facets price actions. Keep conversions, previews, limits, and execution consistent when adding a custom strategy.

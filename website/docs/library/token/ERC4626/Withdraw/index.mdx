@@ -1,0 +1,28 @@
+---
+title: "ERC-4626 Withdraw"
+sidebar_label: "Withdraw"
+description: "Receive an exact amount of assets by burning shares."
+---
+
+import DocCard, { DocCardGrid } from '@site/src/components/docs/DocCard';
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Icon from '@site/src/components/ui/Icon';
+
+<DocSubtitle children="Receive an exact amount of assets by burning shares" />
+
+<DocCardGrid columns={2}>
+  <DocCard
+    title="ERC-4626 Withdraw Facet"
+    description="Check the withdrawal limit, preview the burn, and withdraw assets"
+    href="/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawFacet"
+    icon={<Icon name="showcase-facet" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="ERC-4626 Withdraw Module"
+    description="Withdraw assets with a limit on the shares burned"
+    href="/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawMod"
+    icon={<Icon name="box-detailed" size={28} />}
+    size="medium"
+  />
+</DocCardGrid>

@@ -1,0 +1,10 @@
+{
+  "label": "Redeem",
+  "position": 7,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "library/token/ERC4626/Redeem/index"
+  }
+}

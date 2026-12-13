@@ -1,0 +1,148 @@
+---
+sidebar_position: 110
+title: "ERC-4626 Convert to Shares Module"
+description: "Calculate a share equivalent inside a custom facet."
+sidebar_label: "Module"
+gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesMod.sol"
+---
+
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Callout from '@site/src/components/ui/Callout';
+import PropertyTable from '@site/src/components/api/PropertyTable';
+import ExpandableCode from '@site/src/components/code/ExpandableCode';
+import LastUpdated from '@site/src/components/docs/LastUpdated';
+import PackageImport from '@site/src/components/docs/PackageImport';
+
+<PackageImport />
+
+<DocSubtitle children="Calculate a share equivalent inside a custom facet" />
+
+<Callout type="important" title="Module Usage">
+  Import these [free functions](/docs/foundations/facets-and-modules) into your own facet. They run in the calling contract's context. For the ready-to-install selectors, see the [facet](/docs/library/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesFacet).
+</Callout>
+
+## Storage
+
+<PropertyTable
+  properties={[
+    { name: "ERC4626_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc4626\")` stores the underlying token reference." },
+    { name: "ERC20_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc20\")` holds the ERC-20 share ledger." },
+    { name: "VIRTUAL_ASSET", type: "uint256", description: "One asset unit added for conversion only." },
+    { name: "VIRTUAL_SHARE", type: "uint256", description: "Ten share units added for conversion only." }
+  ]}
+  showRequired={false}
+/>
+
+<ExpandableCode language="solidity" maxLines={16} title="Storage layout">
+{`struct ERC20Storage {
+    mapping(address owner => uint256 balance) balanceOf;
+    uint256 totalSupply;
+}
+
+struct ERC4626Storage {
+    IERC20 asset;
+}`}
+</ExpandableCode>
+
+## Functions
+
+### convertToShares
+
+Computes `floor(_assets * (totalSupply + 10) / (totalAssets + 1))` using full-precision multiplication and division. The result is independent of the caller and does not check whether a deposit would succeed.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function convertToShares(uint256 _assets) view returns (uint256 shares);`}
+</ExpandableCode>
+
+**Parameters:**
+
+<PropertyTable
+  properties={[
+    { name: "_assets", type: "uint256", description: "Underlying amount in asset base units." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "shares", type: "uint256", description: "Share units rounded down. Can be zero for a positive asset amount." }
+  ]}
+  showRequired={false}
+/>
+
+## Module Helpers
+
+### getERC20Storage
+
+Locates the share ledger at `keccak256("erc20")`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getERC20Storage() pure returns (ERC20Storage storage s);`}
+</ExpandableCode>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "s", type: "ERC20Storage storage", description: "Live reference to the share ledger in diamond storage." }
+  ]}
+  showRequired={false}
+/>
+
+### getERC4626Storage
+
+Locates the vault configuration at `keccak256("erc4626")`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getERC4626Storage() pure returns (ERC4626Storage storage s);`}
+</ExpandableCode>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "s", type: "ERC4626Storage storage", description: "Live reference to the vault's asset configuration." }
+  ]}
+  showRequired={false}
+/>
+
+### getVaultAddress
+
+Reads the current execution address. When a facet runs via `delegatecall`, this is the diamond, not the facet implementation.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getVaultAddress() view returns (address vault);`}
+</ExpandableCode>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "vault", type: "address", description: "Address whose underlying token balance backs the shares." }
+  ]}
+  showRequired={false}
+/>
+
+## Errors
+
+### Quote failures
+
+A failed or malformed asset `balanceOf` response can revert a quote. `MulDivMod` reverts with `MulDivOverflow()` if the rounded quotient cannot fit in a `uint256`. Checked additions, including the virtual offsets, can also overflow.
+
+## Integration Notes
+
+With 100 asset units and 1,000 share units outstanding, 3 asset units convert to 30 share units. The base [deposit preview](/docs/library/token/ERC4626/Deposit/ERC4626DepositFacet#previewdeposit) rounds the same way. For an exact asset withdrawal, use [previewWithdraw](/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawFacet#previewwithdraw) instead: it rounds up.
+
+<ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
+{`import "src/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesMod.sol" as ERC4626ConvertToSharesMod;
+
+contract ExampleConvertToSharesFacet {
+    function shareEquivalent(uint256 _assets) external view returns (uint256) {
+        return ERC4626ConvertToSharesMod.convertToShares(_assets);
+    }
+}`}
+</ExpandableCode>
+
+<LastUpdated date="2026-12-13T00:00:00.000Z" />

@@ -1,0 +1,114 @@
+---
+sidebar_position: 110
+title: "ERC-4626 Data Module"
+description: "Access the asset configuration and current holdings in a custom facet."
+sidebar_label: "Module"
+gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/ERC4626/Data/ERC4626DataMod.sol"
+---
+
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Callout from '@site/src/components/ui/Callout';
+import PropertyTable from '@site/src/components/api/PropertyTable';
+import ExpandableCode from '@site/src/components/code/ExpandableCode';
+import LastUpdated from '@site/src/components/docs/LastUpdated';
+import PackageImport from '@site/src/components/docs/PackageImport';
+
+<PackageImport />
+
+<DocSubtitle children="Access the asset configuration and current holdings in a custom facet" />
+
+<Callout type="important" title="Module Usage">
+  Import these [free functions](/docs/foundations/facets-and-modules) into your own facet. They run in the calling contract's context. For the ready-to-install selectors, see the [facet](/docs/library/token/ERC4626/Data/ERC4626DataFacet).
+</Callout>
+
+## Storage
+
+<PropertyTable
+  properties={[
+    { name: "ERC4626_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc4626\")` stores the underlying token reference." }
+  ]}
+  showRequired={false}
+/>
+
+<ExpandableCode language="solidity" maxLines={16} title="Storage layout">
+{`struct ERC4626Storage {
+    IERC20 asset;
+}`}
+</ExpandableCode>
+
+Initialize `asset` when deploying the diamond. There is no public setter. The ERC-20 share metadata lives separately in [ERC-20 Metadata](/docs/library/token/ERC20/Metadata).
+
+## Functions
+
+### asset
+
+Returns the underlying ERC-20 address set during initialization. Use this address for asset approvals; the diamond address identifies the share token.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function asset() view returns (address assetTokenAddress);`}
+</ExpandableCode>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "assetTokenAddress", type: "address", description: "Address of the underlying token, or the zero address before initialization." }
+  ]}
+  showRequired={false}
+/>
+
+### totalAssets
+
+Calls `balanceOf` on the asset with the vault address. This is a live balance, not a running total of deposits. It excludes the virtual asset and any assets held outside the diamond.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function totalAssets() view returns (uint256 totalManagedAssets);`}
+</ExpandableCode>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "totalManagedAssets", type: "uint256", description: "Underlying base units held by the vault, including direct transfers." }
+  ]}
+  showRequired={false}
+/>
+
+## Module Helpers
+
+### getERC4626Storage
+
+Locates the vault configuration at `keccak256("erc4626")`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getERC4626Storage() pure returns (ERC4626Storage storage s);`}
+</ExpandableCode>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "s", type: "ERC4626Storage storage", description: "Live reference to the vault's asset configuration." }
+  ]}
+  showRequired={false}
+/>
+
+## Errors
+
+No custom errors are defined. `totalAssets()` can revert if the asset is uninitialized or its `balanceOf` call fails or returns malformed data.
+
+## Integration Notes
+
+A direct transfer of 5 asset units to an empty vault makes `totalAssets()` return 5 while the share supply stays zero. It changes the next deposit quote without giving the sender shares. Use [Deposit](/docs/library/token/ERC4626/Deposit) to receive shares.
+
+<ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
+{`import "src/token/ERC4626/Data/ERC4626DataMod.sol" as ERC4626DataMod;
+
+contract ExampleDataFacet {
+    function vaultHoldings() external view returns (address token, uint256 assets) {
+        return (ERC4626DataMod.asset(), ERC4626DataMod.totalAssets());
+    }
+}`}
+</ExpandableCode>
+
+<LastUpdated date="2026-12-13T00:00:00.000Z" />

@@ -1,0 +1,280 @@
+---
+sidebar_position: 110
+title: "ERC-4626 Deposit Module"
+description: "Accept assets and enforce a minimum share output."
+sidebar_label: "Module"
+gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/ERC4626/Deposit/ERC4626DepositMod.sol"
+---
+
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Callout from '@site/src/components/ui/Callout';
+import PropertyTable from '@site/src/components/api/PropertyTable';
+import ExpandableCode from '@site/src/components/code/ExpandableCode';
+import LastUpdated from '@site/src/components/docs/LastUpdated';
+import PackageImport from '@site/src/components/docs/PackageImport';
+
+<PackageImport />
+
+<DocSubtitle children="Accept assets and enforce a minimum share output" />
+
+<Callout type="important" title="Module Usage">
+  Import these [free functions](/docs/foundations/facets-and-modules) into your own facet. They run in the calling contract's context. For the ready-to-install selectors, see the [facet](/docs/library/token/ERC4626/Deposit/ERC4626DepositFacet).
+</Callout>
+
+The caller must approve the **diamond** on the underlying token. The vault assumes the full amount arrives and does not support fee-on-transfer assets.
+
+## Storage
+
+<PropertyTable
+  properties={[
+    { name: "ERC4626_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc4626\")` stores the underlying token reference." },
+    { name: "ERC20_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc20\")` holds the ERC-20 share ledger." },
+    { name: "VIRTUAL_ASSET", type: "uint256", description: "One asset unit added for conversion only." },
+    { name: "VIRTUAL_SHARE", type: "uint256", description: "Ten share units added for conversion only." }
+  ]}
+  showRequired={false}
+/>
+
+<ExpandableCode language="solidity" maxLines={16} title="Storage layout">
+{`struct ERC20Storage {
+    mapping(address owner => uint256 balance) balanceOf;
+    uint256 totalSupply;
+}
+
+struct ERC4626Storage {
+    IERC20 asset;
+}`}
+</ExpandableCode>
+
+## Functions
+
+### maxDeposit
+
+Reports the vault's deposit limit for the recipient. It does not inspect the payer's balance or approval.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function maxDeposit(address _receiver) pure returns (uint256);`}
+</ExpandableCode>
+
+**Parameters:**
+
+<PropertyTable
+  properties={[
+    { name: "_receiver", type: "address", description: "Recipient of the newly minted shares." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "-", type: "uint256", description: "Zero for `address(0)`; otherwise `type(uint256).max` asset units (no vault cap)." }
+  ]}
+  showRequired={false}
+/>
+
+### previewDeposit
+
+Quotes `floor(_assets * (totalSupply + 10) / (totalAssets + 1))` before any assets enter the vault. Ignores the receiver limit, payer balance, and allowance.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function previewDeposit(uint256 _assets) view returns (uint256 shares);`}
+</ExpandableCode>
+
+**Parameters:**
+
+<PropertyTable
+  properties={[
+    { name: "_assets", type: "uint256", description: "Exact underlying amount paid by the caller." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "shares", type: "uint256", description: "Share units to mint. A zero quote is valid here but causes `deposit` to revert." }
+  ]}
+  showRequired={false}
+/>
+
+### deposit
+
+Prices the deposit before the transfer, then pulls `_assets` from `msg.sender` into the vault. Only after that transfer succeeds does the vault increase the share supply and credit `_receiver`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function deposit(uint256 _assets, address _receiver) returns (uint256 shares);`}
+</ExpandableCode>
+
+**Parameters:**
+
+<PropertyTable
+  properties={[
+    { name: "_assets", type: "uint256", description: "Exact underlying amount paid by the caller." },
+    { name: "_receiver", type: "address", description: "Recipient of the newly minted shares." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "shares", type: "uint256", description: "Share units minted to `_receiver`, rounded down." }
+  ]}
+  showRequired={false}
+/>
+
+## Module Helpers
+
+### getERC20Storage
+
+Locates the share ledger at `keccak256("erc20")`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getERC20Storage() pure returns (ERC20Storage storage s);`}
+</ExpandableCode>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "s", type: "ERC20Storage storage", description: "Live reference to the share ledger in diamond storage." }
+  ]}
+  showRequired={false}
+/>
+
+### getERC4626Storage
+
+Locates the vault configuration at `keccak256("erc4626")`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getERC4626Storage() pure returns (ERC4626Storage storage s);`}
+</ExpandableCode>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "s", type: "ERC4626Storage storage", description: "Live reference to the vault's asset configuration." }
+  ]}
+  showRequired={false}
+/>
+
+### getVaultAddress
+
+Reads the current execution address. When a facet runs via `delegatecall`, this is the diamond, not the facet implementation.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getVaultAddress() view returns (address vault);`}
+</ExpandableCode>
+
+**Returns:**
+
+<PropertyTable
+  properties={[
+    { name: "vault", type: "address", description: "Address whose underlying token balance backs the shares." }
+  ]}
+  showRequired={false}
+/>
+
+### safeTransferFrom
+
+Calls `transferFrom` on the token. Accepts a successful call with empty return data or a first 32-byte word equal to one. Does not mint shares or check the amount received.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function safeTransferFrom(IERC20 _token, address _from, address _to, uint256 _amount);`}
+</ExpandableCode>
+
+**Parameters:**
+
+<PropertyTable
+  properties={[
+    { name: "_token", type: "IERC20", description: "Underlying token contract." },
+    { name: "_from", type: "address", description: "Account that authorized the vault to spend assets." },
+    { name: "_to", type: "address", description: "Destination of the assets, normally the diamond." },
+    { name: "_amount", type: "uint256", description: "Number of underlying asset units to transfer." }
+  ]}
+  showRequired={false}
+/>
+
+## Events
+
+### Transfer event
+
+The diamond emits the share mint first: `_from` is the zero address, `_to` is the receiver, and `_value` is the number of shares issued.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`event Transfer(address indexed _from, address indexed _to, uint256 _value);`}
+</ExpandableCode>
+
+### Deposit event
+
+Emitted after the share mint. `_sender` paid the assets and `_owner` received the shares. The amounts record assets paid and shares issued.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`event Deposit(address indexed _sender, address indexed _owner, uint256 _assets, uint256 _shares);`}
+</ExpandableCode>
+
+## Errors
+
+### ERC20InvalidReceiver
+
+The recipient is the zero address.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`error ERC20InvalidReceiver(address _receiver);`}
+</ExpandableCode>
+
+### ERC4626InsufficientShares
+
+The deposit would mint zero shares, including when the input is zero. The arguments are `(0, 1)`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`error ERC4626InsufficientShares(uint256 _shares, uint256 _required);`}
+</ExpandableCode>
+
+### ERC4626NoBytecodeAtAddress
+
+The transfer helper found no code at the token address. A preceding `balanceOf` call can fail before this check.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`error ERC4626NoBytecodeAtAddress(address _contractAddress);`}
+</ExpandableCode>
+
+### TransferFailed
+
+The token call reverted or returned a nonempty result shorter than 32 bytes or with a first word other than one. Includes the token, source, destination, amount, and raw return or revert data.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`error TransferFailed(address _token, address _from, address _to, uint256 _amount, bytes _reason);`}
+</ExpandableCode>
+
+### Quote failures
+
+A failed or malformed asset `balanceOf` response can revert a quote. `MulDivMod` reverts with `MulDivOverflow()` if the rounded quotient cannot fit in a `uint256`. Checked additions, including the virtual offsets, can also overflow.
+
+## Integration Notes
+
+Approve the diamond on the underlying token. The payer is always `msg.sender`, even if someone else receives the shares. Direct transfers to the vault can change the quote between preview and execution. The base deposit has no minimum-share parameter.
+
+<ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
+{`import "src/token/ERC4626/Deposit/ERC4626DepositMod.sol" as ERC4626DepositMod;
+
+contract ExampleDepositFacet {
+    error LimitExceeded();
+
+    function depositWithLimit(uint256 _assets, uint256 _minShares) external returns (uint256 shares) {
+        shares = ERC4626DepositMod.deposit(_assets, msg.sender);
+        if (shares < _minShares) {
+            revert LimitExceeded();
+        }
+    }
+}`}
+</ExpandableCode>
+
+This example acts for the caller. If the result breaches the caller's limit, the revert rolls back the entire operation, including the token transfer.
+
+<LastUpdated date="2026-12-13T00:00:00.000Z" />
