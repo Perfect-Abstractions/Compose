@@ -17,8 +17,14 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 <DocSubtitle children="Access the asset configuration and current holdings in a custom facet" />
 
+<Callout type="info" title="Key Features">
+- `asset()` returns the address of the underlying ERC-20 token.
+- `totalAssets()` reads the vault's token balance, including direct transfers but excluding the virtual asset.
+- `getERC4626Storage()` gives a custom facet direct access to the vault's asset configuration.
+</Callout>
+
 <Callout type="important" title="Module Usage">
-  Import these [free functions](/docs/foundations/facets-and-modules) into your own facet. They run in the calling contract's context. For the ready-to-install selectors, see the [facet](/docs/library/token/ERC4626/Data/ERC4626DataFacet).
+  Import this [module](/docs/foundations/facets-and-modules) into a custom facet or install [ERC4626DataFacet](/docs/library/token/ERC4626/Data/ERC4626DataFacet) on your diamond.
 </Callout>
 
 ## Storage

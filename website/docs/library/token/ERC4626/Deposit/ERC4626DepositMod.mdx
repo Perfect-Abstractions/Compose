@@ -17,11 +17,15 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 <DocSubtitle children="Accept assets and enforce a minimum share output" />
 
-<Callout type="important" title="Module Usage">
-  Import these [free functions](/docs/foundations/facets-and-modules) into your own facet. They run in the calling contract's context. For the ready-to-install selectors, see the [facet](/docs/library/token/ERC4626/Deposit/ERC4626DepositFacet).
+<Callout type="info" title="Key Features">
+- `deposit` takes an exact amount of assets and mints shares to the receiver.
+- `previewDeposit` rounds down. If the result is zero, `deposit` reverts.
+- The caller must approve the diamond on the underlying token. Fee-on-transfer tokens are not supported.
 </Callout>
 
-The caller must approve the **diamond** to spend the underlying asset. Compose expects the vault to receive the full amount and does not support fee-on-transfer tokens.
+<Callout type="important" title="Module Usage">
+  Import this [module](/docs/foundations/facets-and-modules) into a custom facet or install [ERC4626DepositFacet](/docs/library/token/ERC4626/Deposit/ERC4626DepositFacet) on your diamond.
+</Callout>
 
 ## Storage
 

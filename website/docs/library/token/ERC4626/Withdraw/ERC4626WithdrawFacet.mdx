@@ -7,6 +7,7 @@ gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/
 ---
 
 import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Callout from '@site/src/components/ui/Callout';
 import PropertyTable from '@site/src/components/api/PropertyTable';
 import ExpandableCode from '@site/src/components/code/ExpandableCode';
 import LastUpdated from '@site/src/components/docs/LastUpdated';
@@ -16,9 +17,13 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 <DocSubtitle children="Check the withdrawal limit, preview the burn, and withdraw assets" />
 
-Call these functions on the diamond. To use the same logic inside your own facet, see the [module](/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawMod).
+<Callout type="info" title="Key Features">
+- `withdraw` sends an exact amount of assets to the receiver.
+- `previewWithdraw` rounds up the number of shares the vault burns from the owner.
+- A [delegate](/docs/library/token/ERC20/Approve) needs a share allowance from the owner. The vault deducts the shares burned without emitting `Approval` and leaves unlimited allowances unchanged.
+</Callout>
 
-The owner can call the vault directly or [approve a delegate](/docs/library/token/ERC20/Approve) on the diamond. When a delegate calls, the vault deducts the shares burned from the allowance without emitting `Approval`. An unlimited allowance of `type(uint256).max` stays unchanged.
+For custom facets, use [ERC4626WithdrawMod](/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawMod).
 
 ## Storage
 

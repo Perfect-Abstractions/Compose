@@ -17,11 +17,15 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 <DocSubtitle children="Mint a fixed number of shares with an asset spending limit" />
 
-<Callout type="important" title="Module Usage">
-  Import these [free functions](/docs/foundations/facets-and-modules) into your own facet. They run in the calling contract's context. For the ready-to-install selectors, see the [facet](/docs/library/token/ERC4626/Mint/ERC4626MintFacet).
+<Callout type="info" title="Key Features">
+- `mint` issues an exact number of shares to the receiver.
+- `previewMint` rounds the asset cost up, unlike `convertToAssets`, which rounds down.
+- The caller must approve the diamond on the underlying token. Fee-on-transfer tokens are not supported.
 </Callout>
 
-The caller must approve the **diamond** to spend the underlying asset. Compose expects the vault to receive the full amount and does not support fee-on-transfer tokens.
+<Callout type="important" title="Module Usage">
+  Import this [module](/docs/foundations/facets-and-modules) into a custom facet or install [ERC4626MintFacet](/docs/library/token/ERC4626/Mint/ERC4626MintFacet) on your diamond.
+</Callout>
 
 ## Storage
 

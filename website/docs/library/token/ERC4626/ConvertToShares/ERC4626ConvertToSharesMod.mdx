@@ -17,8 +17,14 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 <DocSubtitle children="Calculate a share equivalent inside a custom facet" />
 
+<Callout type="info" title="Key Features">
+- `convertToShares` converts assets to shares at the current exchange rate and rounds down.
+- The result is the same for every caller. Use `previewWithdraw` to find out how many shares a withdrawal burns.
+- The calculation reads the diamond's share supply and asset balance directly without calling another facet.
+</Callout>
+
 <Callout type="important" title="Module Usage">
-  Import these [free functions](/docs/foundations/facets-and-modules) into your own facet. They run in the calling contract's context. For the ready-to-install selectors, see the [facet](/docs/library/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesFacet).
+  Import this [module](/docs/foundations/facets-and-modules) into a custom facet or install [ERC4626ConvertToSharesFacet](/docs/library/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesFacet) on your diamond.
 </Callout>
 
 ## Storage

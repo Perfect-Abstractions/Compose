@@ -17,11 +17,15 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 <DocSubtitle children="Redeem shares and enforce a minimum asset output" />
 
-<Callout type="important" title="Module Usage">
-  Import these [free functions](/docs/foundations/facets-and-modules) into your own facet. They run in the calling contract's context. For the ready-to-install selectors, see the [facet](/docs/library/token/ERC4626/Redeem/ERC4626RedeemFacet).
+<Callout type="info" title="Key Features">
+- `redeem` burns an exact number of shares and rounds the asset payout down.
+- `maxRedeem` returns zero if redeeming the owner's entire balance would yield no assets.
+- A [delegate](/docs/library/token/ERC20/Approve) needs a share allowance from the owner. The vault deducts the shares burned without emitting `Approval` and leaves unlimited allowances unchanged.
 </Callout>
 
-The owner can call the vault directly or [approve a delegate](/docs/library/token/ERC20/Approve) on the diamond. When a delegate calls, the vault deducts the shares burned from the allowance without emitting `Approval`. An unlimited allowance of `type(uint256).max` stays unchanged.
+<Callout type="important" title="Module Usage">
+  Import this [module](/docs/foundations/facets-and-modules) into a custom facet or install [ERC4626RedeemFacet](/docs/library/token/ERC4626/Redeem/ERC4626RedeemFacet) on your diamond.
+</Callout>
 
 ## Storage
 
