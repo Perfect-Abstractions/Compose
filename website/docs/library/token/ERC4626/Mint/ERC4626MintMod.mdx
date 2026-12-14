@@ -266,7 +266,7 @@ The calculation can revert if the underlying token's `balanceOf` call fails or r
 
 Minting 11 share units in an empty vault costs 2 asset units. Approve the asset amount on the underlying token. The base `mint` function does not let the caller set a maximum cost.
 
-<ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
+<ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
 {`import "src/token/ERC4626/Mint/ERC4626MintMod.sol" as ERC4626MintMod;
 
 contract ExampleMintFacet {
@@ -277,6 +277,13 @@ contract ExampleMintFacet {
         if (assets > _maxAssets) {
             revert LimitExceeded();
         }
+    }
+
+    /**
+     * @notice Exports the mintWithLimit selector for diamond installation.
+     */
+    function exportSelectors() external pure returns (bytes memory) {
+        return bytes.concat(this.mintWithLimit.selector);
     }
 }`}
 </ExpandableCode>

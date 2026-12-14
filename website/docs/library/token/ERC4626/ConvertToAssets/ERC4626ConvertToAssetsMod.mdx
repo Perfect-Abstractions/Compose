@@ -143,12 +143,19 @@ The calculation can revert if the underlying token's `balanceOf` call fails or r
 
 In an empty vault, 11 share units convert to 1 asset unit. The base [redemption preview](/docs/library/token/ERC4626/Redeem/ERC4626RedeemFacet#previewredeem) rounds the same way. To buy 11 shares in that vault, [previewMint](/docs/library/token/ERC4626/Mint/ERC4626MintFacet#previewmint) quotes 2 asset units because it rounds up.
 
-<ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
+<ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
 {`import "src/token/ERC4626/ConvertToAssets/ERC4626ConvertToAssetsMod.sol" as ERC4626ConvertToAssetsMod;
 
 contract ExampleConvertToAssetsFacet {
     function assetEquivalent(uint256 _shares) external view returns (uint256) {
         return ERC4626ConvertToAssetsMod.convertToAssets(_shares);
+    }
+
+    /**
+     * @notice Exports the assetEquivalent selector for diamond installation.
+     */
+    function exportSelectors() external pure returns (bytes memory) {
+        return bytes.concat(this.assetEquivalent.selector);
     }
 }`}
 </ExpandableCode>

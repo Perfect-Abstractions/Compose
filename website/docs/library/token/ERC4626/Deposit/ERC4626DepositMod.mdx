@@ -266,7 +266,7 @@ The calculation can revert if the underlying token's `balanceOf` call fails or r
 
 A direct transfer to the vault can reduce the number of shares a depositor receives after calling `previewDeposit`. The base `deposit` function does not let the caller set a minimum number of shares.
 
-<ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
+<ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
 {`import "src/token/ERC4626/Deposit/ERC4626DepositMod.sol" as ERC4626DepositMod;
 
 contract ExampleDepositFacet {
@@ -277,6 +277,13 @@ contract ExampleDepositFacet {
         if (shares < _minShares) {
             revert LimitExceeded();
         }
+    }
+
+    /**
+     * @notice Exports the depositWithLimit selector for diamond installation.
+     */
+    function exportSelectors() external pure returns (bytes memory) {
+        return bytes.concat(this.depositWithLimit.selector);
     }
 }`}
 </ExpandableCode>

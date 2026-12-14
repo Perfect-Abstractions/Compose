@@ -107,12 +107,19 @@ No custom errors are defined. `totalAssets()` can revert if the asset is uniniti
 
 A direct transfer of 5 asset units to an empty vault makes `totalAssets()` return 5 while the share supply stays zero. It changes the next deposit quote without giving the sender shares. Use [Deposit](/docs/library/token/ERC4626/Deposit) to receive shares.
 
-<ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
+<ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
 {`import "src/token/ERC4626/Data/ERC4626DataMod.sol" as ERC4626DataMod;
 
 contract ExampleDataFacet {
     function vaultHoldings() external view returns (address token, uint256 assets) {
         return (ERC4626DataMod.asset(), ERC4626DataMod.totalAssets());
+    }
+
+    /**
+     * @notice Exports the vaultHoldings selector for diamond installation.
+     */
+    function exportSelectors() external pure returns (bytes memory) {
+        return bytes.concat(this.vaultHoldings.selector);
     }
 }`}
 </ExpandableCode>

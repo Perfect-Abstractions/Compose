@@ -283,7 +283,7 @@ The calculation can revert if the underlying token's `balanceOf` call fails or r
 
 For example, with 99 asset units and 1,000 share units outstanding, withdrawing 1 asset unit burns 11 share units, not 10. A delegate needs an allowance of at least 11 **share units** on the diamond.
 
-<ExpandableCode language="solidity" maxLines={16} title="Example custom facet">
+<ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
 {`import "src/token/ERC4626/Withdraw/ERC4626WithdrawMod.sol" as ERC4626WithdrawMod;
 
 contract ExampleWithdrawFacet {
@@ -294,6 +294,13 @@ contract ExampleWithdrawFacet {
         if (shares > _maxShares) {
             revert LimitExceeded();
         }
+    }
+
+    /**
+     * @notice Exports the withdrawWithLimit selector for diamond installation.
+     */
+    function exportSelectors() external pure returns (bytes memory) {
+        return bytes.concat(this.withdrawWithLimit.selector);
     }
 }`}
 </ExpandableCode>
