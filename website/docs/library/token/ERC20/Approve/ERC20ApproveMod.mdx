@@ -218,7 +218,7 @@ Inside a diamond, your facet runs through `delegatecall`, so `msg.sender` here i
 Import the module under a namespace and call it from your facet:
 
 <ExpandableCode language="solidity" maxLines={12} title="Calling approve from a custom facet">
-{`import "src/token/ERC20/Approve/ERC20ApproveMod.sol" as ERC20ApproveMod;
+{`import "@perfect-abstractions/compose/token/ERC20/Approve/ERC20ApproveMod.sol" as ERC20ApproveMod;
 
 contract MyFacet {
     function approveSpender(address _spender, uint256 _value) external returns (bool) {
