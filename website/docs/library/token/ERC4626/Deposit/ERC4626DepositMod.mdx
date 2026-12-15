@@ -1,7 +1,7 @@
 ---
 sidebar_position: 110
 title: "ERC-4626 Deposit Module"
-description: "Accept assets and enforce a minimum share output."
+description: "Deposit an exact amount of assets in a custom facet."
 sidebar_label: "Module"
 gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/ERC4626/Deposit/ERC4626DepositMod.sol"
 ---
@@ -16,7 +16,7 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 <PackageImport />
 
-<DocSubtitle children="Accept assets and enforce a minimum share output" />
+<DocSubtitle children="Deposit an exact amount of assets in a custom facet" />
 
 <Callout type="info" title="Key Features">
 - `deposit` takes an exact amount of assets and mints shares to the receiver.
@@ -293,6 +293,6 @@ contract ExampleDepositFacet {
 }`}
 </ExpandableCode>
 
-The example uses the caller's own account. If the amount falls outside the specified limit, the entire transaction reverts, including the token transfer.
+The custom facet adds a limit check after calling the module. If fewer shares than `_minShares` are minted, the entire transaction reverts, including the token transfer.
 
 <LastUpdated date="2026-12-14T00:00:00.000Z" />

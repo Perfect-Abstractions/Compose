@@ -1,7 +1,7 @@
 ---
 sidebar_position: 110
 title: "ERC-4626 Mint Module"
-description: "Mint a fixed number of shares with an asset spending limit."
+description: "Mint an exact number of shares in a custom facet."
 sidebar_label: "Module"
 gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/ERC4626/Mint/ERC4626MintMod.sol"
 ---
@@ -16,7 +16,7 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 <PackageImport />
 
-<DocSubtitle children="Mint a fixed number of shares with an asset spending limit" />
+<DocSubtitle children="Mint an exact number of shares in a custom facet" />
 
 <Callout type="info" title="Key Features">
 - `mint` issues an exact number of shares to the receiver.
@@ -293,6 +293,6 @@ contract ExampleMintFacet {
 }`}
 </ExpandableCode>
 
-The example uses the caller's own account. If the amount falls outside the specified limit, the entire transaction reverts, including the token transfer.
+The custom facet adds a limit check after calling the module. If the mint costs more than `_maxAssets`, the entire transaction reverts, including the token transfer.
 
 <LastUpdated date="2026-12-14T00:00:00.000Z" />

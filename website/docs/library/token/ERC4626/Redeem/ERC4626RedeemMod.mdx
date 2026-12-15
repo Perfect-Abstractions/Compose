@@ -1,7 +1,7 @@
 ---
 sidebar_position: 110
 title: "ERC-4626 Redeem Module"
-description: "Redeem shares and enforce a minimum asset output."
+description: "Redeem an exact number of shares in a custom facet."
 sidebar_label: "Module"
 gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/ERC4626/Redeem/ERC4626RedeemMod.sol"
 ---
@@ -16,7 +16,7 @@ import PackageImport from '@site/src/components/docs/PackageImport';
 
 <PackageImport />
 
-<DocSubtitle children="Redeem shares and enforce a minimum asset output" />
+<DocSubtitle children="Redeem an exact number of shares in a custom facet" />
 
 <Callout type="info" title="Key Features">
 - `redeem` burns an exact number of shares and rounds the asset payout down.
@@ -318,6 +318,6 @@ contract ExampleRedeemFacet {
 }`}
 </ExpandableCode>
 
-The example uses the caller's own account. If the amount falls outside the specified limit, the entire transaction reverts, including the token transfer.
+The custom facet adds a limit check after calling the module. If the caller receives less than `_minAssets`, the entire transaction reverts, including the token transfer.
 
 <LastUpdated date="2026-12-14T00:00:00.000Z" />
