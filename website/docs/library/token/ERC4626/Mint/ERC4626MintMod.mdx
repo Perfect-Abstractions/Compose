@@ -8,6 +8,7 @@ gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/
 
 import DocSubtitle from '@site/src/components/docs/DocSubtitle';
 import Callout from '@site/src/components/ui/Callout';
+import Accordion, { AccordionGroup } from '@site/src/components/ui/Accordion';
 import PropertyTable from '@site/src/components/api/PropertyTable';
 import ExpandableCode from '@site/src/components/code/ExpandableCode';
 import LastUpdated from '@site/src/components/docs/LastUpdated';
@@ -208,59 +209,63 @@ Calls `transferFrom` on the token. Accepts a successful call with empty return d
 
 ## Events
 
-### Transfer event
+<AccordionGroup>
+  <Accordion title="Transfer" defaultOpen={false}>
+    The diamond emits `Transfer` when it mints shares. `_from` is `address(0)`, `_to` is the receiver, and `_value` is the number of new shares.
 
-The diamond emits `Transfer` when it mints shares. `_from` is `address(0)`, `_to` is the receiver, and `_value` is the number of new shares.
-
-<ExpandableCode language="solidity" maxLines={16}>
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
 {`event Transfer(address indexed _from, address indexed _to, uint256 _value);`}
-</ExpandableCode>
+    </ExpandableCode>
+  </Accordion>
 
-### Deposit event
+  <Accordion title="Deposit" defaultOpen={false}>
+    After minting shares, the vault emits `Deposit` with the amount of assets `_sender` deposited and the number of shares `_owner` received.
 
-After minting shares, the vault emits `Deposit` with the amount of assets `_sender` deposited and the number of shares `_owner` received.
-
-<ExpandableCode language="solidity" maxLines={16}>
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
 {`event Deposit(address indexed _sender, address indexed _owner, uint256 _assets, uint256 _shares);`}
-</ExpandableCode>
+    </ExpandableCode>
+  </Accordion>
+</AccordionGroup>
 
 ## Errors
 
-### ERC20InvalidReceiver
+<AccordionGroup>
+  <Accordion title="ERC20InvalidReceiver" defaultOpen={false}>
+    The recipient is the zero address.
 
-The recipient is the zero address.
-
-<ExpandableCode language="solidity" maxLines={16}>
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
 {`error ERC20InvalidReceiver(address _receiver);`}
-</ExpandableCode>
+    </ExpandableCode>
+  </Accordion>
 
-### ERC4626InsufficientAssets
+  <Accordion title="ERC4626InsufficientAssets" defaultOpen={false}>
+    Minting zero shares would cost zero assets. The vault requires at least one asset unit and reverts with `(0, 1)`.
 
-Minting zero shares would cost zero assets. The vault requires at least one asset unit and reverts with `(0, 1)`.
-
-<ExpandableCode language="solidity" maxLines={16}>
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
 {`error ERC4626InsufficientAssets(uint256 _assets, uint256 _required);`}
-</ExpandableCode>
+    </ExpandableCode>
+  </Accordion>
 
-### ERC4626NoBytecodeAtAddress
+  <Accordion title="ERC4626NoBytecodeAtAddress" defaultOpen={false}>
+    The transfer helper found no code at the token address. A preceding `balanceOf` call can fail before this check.
 
-The transfer helper found no code at the token address. A preceding `balanceOf` call can fail before this check.
-
-<ExpandableCode language="solidity" maxLines={16}>
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
 {`error ERC4626NoBytecodeAtAddress(address _contractAddress);`}
-</ExpandableCode>
+    </ExpandableCode>
+  </Accordion>
 
-### TransferFailed
+  <Accordion title="TransferFailed" defaultOpen={false}>
+    The token call reverted or returned invalid data. The transfer helper accepts an empty response or a response whose first 32 bytes encode `true`. The error includes the token address, sender, receiver, amount, and raw response.
 
-The token call reverted or returned invalid data. The transfer helper accepts an empty response or a response whose first 32 bytes encode `true`. The error includes the token address, sender, receiver, amount, and raw response.
-
-<ExpandableCode language="solidity" maxLines={16}>
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
 {`error TransferFailed(address _token, address _from, address _to, uint256 _amount, bytes _reason);`}
-</ExpandableCode>
+    </ExpandableCode>
+  </Accordion>
 
-### Quote failures
-
-The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
+  <Accordion title="Quote failures" defaultOpen={false}>
+    The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
+  </Accordion>
+</AccordionGroup>
 
 ## Integration Notes
 
