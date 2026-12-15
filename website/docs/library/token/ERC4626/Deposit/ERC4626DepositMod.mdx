@@ -272,7 +272,7 @@ Calls `transferFrom` on the token. Accepts a successful call with empty return d
 A direct transfer to the vault can reduce the number of shares a depositor receives after calling `previewDeposit`. The base `deposit` function does not let the caller set a minimum number of shares.
 
 <ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
-{`import "src/token/ERC4626/Deposit/ERC4626DepositMod.sol" as ERC4626DepositMod;
+{`import "@perfect-abstractions/compose/token/ERC4626/Deposit/ERC4626DepositMod.sol" as ERC4626DepositMod;
 
 contract ExampleDepositFacet {
     error LimitExceeded();

@@ -272,7 +272,7 @@ Calls `transferFrom` on the token. Accepts a successful call with empty return d
 Minting 11 share units in an empty vault costs 2 asset units. Approve the asset amount on the underlying token. The base `mint` function does not let the caller set a maximum cost.
 
 <ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
-{`import "src/token/ERC4626/Mint/ERC4626MintMod.sol" as ERC4626MintMod;
+{`import "@perfect-abstractions/compose/token/ERC4626/Mint/ERC4626MintMod.sol" as ERC4626MintMod;
 
 contract ExampleMintFacet {
     error LimitExceeded();

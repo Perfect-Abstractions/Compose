@@ -144,7 +144,7 @@ The calculation can revert if the underlying token's `balanceOf` call fails or r
 With 100 asset units and 1,000 share units outstanding, 3 asset units convert to 30 share units. To estimate how many shares a withdrawal would burn, use [previewWithdraw](/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawFacet#previewwithdraw). It rounds up whenever the result includes a fraction of a share unit.
 
 <ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
-{`import "src/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesMod.sol" as ERC4626ConvertToSharesMod;
+{`import "@perfect-abstractions/compose/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesMod.sol" as ERC4626ConvertToSharesMod;
 
 contract ExampleConvertToSharesFacet {
     function shareEquivalent(uint256 _assets) external view returns (uint256) {

@@ -289,7 +289,7 @@ Calls `transfer` from the vault. Accepts a successful call with empty return dat
 For example, with 99 asset units and 1,000 share units outstanding, withdrawing 1 asset unit burns 11 share units, not 10. A delegate needs an allowance of at least 11 **share units** on the diamond.
 
 <ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
-{`import "src/token/ERC4626/Withdraw/ERC4626WithdrawMod.sol" as ERC4626WithdrawMod;
+{`import "@perfect-abstractions/compose/token/ERC4626/Withdraw/ERC4626WithdrawMod.sol" as ERC4626WithdrawMod;
 
 contract ExampleWithdrawFacet {
     error LimitExceeded();

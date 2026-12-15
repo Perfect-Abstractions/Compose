@@ -297,7 +297,7 @@ Calls `transfer` from the vault. Accepts a successful call with empty return dat
 With 100 asset units and 1,000 share units outstanding, redeeming 1 share unit would return zero. A holder with only that share has a redemption limit of zero. A holder of 10 share units can redeem all 10 for 1 asset unit.
 
 <ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
-{`import "src/token/ERC4626/Redeem/ERC4626RedeemMod.sol" as ERC4626RedeemMod;
+{`import "@perfect-abstractions/compose/token/ERC4626/Redeem/ERC4626RedeemMod.sol" as ERC4626RedeemMod;
 
 contract ExampleRedeemFacet {
     error LimitExceeded();
