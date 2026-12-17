@@ -1,0 +1,28 @@
+---
+title: "ERC-4626 Redeem"
+sidebar_label: "Redeem"
+description: "Burn an exact number of shares and receive assets."
+---
+
+import DocCard, { DocCardGrid } from '@site/src/components/docs/DocCard';
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Icon from '@site/src/components/ui/Icon';
+
+<DocSubtitle children="Burn an exact number of shares and receive assets" />
+
+<DocCardGrid columns={2}>
+  <DocCard
+    title="ERC-4626 Redeem Facet"
+    description="Check the redemption limit, preview the payout, and redeem shares"
+    href="/docs/library/token/ERC4626/Redeem/ERC4626RedeemFacet"
+    icon={<Icon name="showcase-facet" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="ERC-4626 Redeem Module"
+    description="Redeem an exact number of shares in a custom facet"
+    href="/docs/library/token/ERC4626/Redeem/ERC4626RedeemMod"
+    icon={<Icon name="box-detailed" size={28} />}
+    size="medium"
+  />
+</DocCardGrid>

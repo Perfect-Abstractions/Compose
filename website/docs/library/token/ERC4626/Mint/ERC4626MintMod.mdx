@@ -1,0 +1,298 @@
+---
+sidebar_position: 110
+title: "ERC-4626 Mint Module"
+description: "Mint an exact number of shares in a custom facet."
+sidebar_label: "Module"
+gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/ERC4626/Mint/ERC4626MintMod.sol"
+---
+
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Callout from '@site/src/components/ui/Callout';
+import Accordion, { AccordionGroup } from '@site/src/components/ui/Accordion';
+import PropertyTable from '@site/src/components/api/PropertyTable';
+import ExpandableCode from '@site/src/components/code/ExpandableCode';
+import LastUpdated from '@site/src/components/docs/LastUpdated';
+import PackageImport from '@site/src/components/docs/PackageImport';
+
+<PackageImport />
+
+<DocSubtitle children="Mint an exact number of shares in a custom facet" />
+
+<Callout type="info" title="Key Features">
+- `mint` issues an exact number of shares to the receiver.
+- `previewMint` rounds the asset cost up, unlike `convertToAssets`, which rounds down.
+- The caller must approve the diamond on the underlying token. Fee-on-transfer tokens are not supported.
+</Callout>
+
+<Callout type="important" title="Module Usage">
+  Import this [module](/docs/foundations/facets-and-modules) into a custom facet or install [ERC4626MintFacet](/docs/library/token/ERC4626/Mint/ERC4626MintFacet) on your diamond.
+</Callout>
+
+## Storage
+
+<PropertyTable
+  properties={[
+    { name: "ERC4626_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc4626\")` stores the underlying token reference." },
+    { name: "ERC20_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc20\")` holds the ERC-20 share ledger." },
+    { name: "VIRTUAL_ASSET", type: "uint256", description: "One asset unit added for conversion only." },
+    { name: "VIRTUAL_SHARE", type: "uint256", description: "Ten share units added for conversion only." }
+  ]}
+  showRequired={false}
+/>
+
+<ExpandableCode language="solidity" maxLines={16} title="Storage layout">
+{`struct ERC20Storage {
+    mapping(address owner => uint256 balance) balanceOf;
+    uint256 totalSupply;
+}
+
+struct ERC4626Storage {
+    IERC20 asset;
+}`}
+</ExpandableCode>
+
+## Functions
+
+### maxMint
+
+Returns the maximum number of shares the vault can mint for `_receiver`. The caller's asset balance and allowance do not affect this limit.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function maxMint(address _receiver) pure returns (uint256 maxShares);`}
+</ExpandableCode>
+
+**Parameters**
+
+<PropertyTable
+  properties={[
+    { name: "_receiver", type: "address", description: "Recipient of the newly minted shares." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "maxShares", type: "uint256", description: "The limit is zero for `address(0)`. For any other receiver, `type(uint256).max` indicates that the vault imposes no cap." }
+  ]}
+  showRequired={false}
+/>
+
+### previewMint
+
+Estimates how many assets the caller would pay to mint `_shares`. The preview ignores deposit limits, the caller's balance, and allowances. It rounds up, unlike `convertToAssets`.
+
+`assets = ceil(_shares * (totalAssets + 1) / (totalSupply + 10))`
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function previewMint(uint256 _shares) view returns (uint256 assets);`}
+</ExpandableCode>
+
+**Parameters**
+
+<PropertyTable
+  properties={[
+    { name: "_shares", type: "uint256", description: "Exact number of share units to issue." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "assets", type: "uint256", description: "Assets required, rounded up. The preview returns zero for zero shares, but `mint` rejects a request for zero shares." }
+  ]}
+  showRequired={false}
+/>
+
+### mint
+
+Mints exactly `_shares` to `_receiver`. The vault calculates the required assets and transfers them from `msg.sender` before minting the shares.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function mint(uint256 _shares, address _receiver) returns (uint256 assets);`}
+</ExpandableCode>
+
+**Parameters**
+
+<PropertyTable
+  properties={[
+    { name: "_shares", type: "uint256", description: "Exact number of share units to issue." },
+    { name: "_receiver", type: "address", description: "Recipient of the newly minted shares." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "assets", type: "uint256", description: "Asset units paid by the caller, rounded up." }
+  ]}
+  showRequired={false}
+/>
+
+## Module Helpers
+
+### getERC20Storage
+
+Locates the share ledger at `keccak256("erc20")`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getERC20Storage() pure returns (ERC20Storage storage s);`}
+</ExpandableCode>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "s", type: "ERC20Storage storage", description: "Live reference to the share ledger in diamond storage." }
+  ]}
+  showRequired={false}
+/>
+
+### getERC4626Storage
+
+Locates the vault configuration at `keccak256("erc4626")`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getERC4626Storage() pure returns (ERC4626Storage storage s);`}
+</ExpandableCode>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "s", type: "ERC4626Storage storage", description: "Live reference to the vault's asset configuration." }
+  ]}
+  showRequired={false}
+/>
+
+### getVaultAddress
+
+Reads the current execution address. When a facet runs via `delegatecall`, this is the diamond, not the facet implementation.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getVaultAddress() view returns (address vault);`}
+</ExpandableCode>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "vault", type: "address", description: "Address whose underlying token balance backs the shares." }
+  ]}
+  showRequired={false}
+/>
+
+### safeTransferFrom
+
+Calls `transferFrom` on the token. Accepts a successful call with empty return data or a first 32-byte word equal to one. Does not mint shares or check the amount received.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function safeTransferFrom(IERC20 _token, address _from, address _to, uint256 _amount);`}
+</ExpandableCode>
+
+**Parameters**
+
+<PropertyTable
+  properties={[
+    { name: "_token", type: "IERC20", description: "Underlying token contract." },
+    { name: "_from", type: "address", description: "Account that authorized the vault to spend assets." },
+    { name: "_to", type: "address", description: "Destination of the assets, normally the diamond." },
+    { name: "_amount", type: "uint256", description: "Number of underlying asset units to transfer." }
+  ]}
+  showRequired={false}
+/>
+
+## Events
+
+<AccordionGroup>
+  <Accordion title="Transfer" defaultOpen={false}>
+    The diamond emits `Transfer` when it mints shares. `_from` is `address(0)`, `_to` is the receiver, and `_value` is the number of new shares.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`event Transfer(address indexed _from, address indexed _to, uint256 _value);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="Deposit" defaultOpen={false}>
+    After minting shares, the vault emits `Deposit` with the amount of assets `_sender` deposited and the number of shares `_owner` received.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`event Deposit(address indexed _sender, address indexed _owner, uint256 _assets, uint256 _shares);`}
+    </ExpandableCode>
+  </Accordion>
+</AccordionGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="ERC20InvalidReceiver" defaultOpen={false}>
+    The recipient is the zero address.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error ERC20InvalidReceiver(address _receiver);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="ERC4626InsufficientAssets" defaultOpen={false}>
+    Minting zero shares would cost zero assets. The vault requires at least one asset unit and reverts with `(0, 1)`.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error ERC4626InsufficientAssets(uint256 _assets, uint256 _required);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="ERC4626NoBytecodeAtAddress" defaultOpen={false}>
+    The transfer helper found no code at the token address. A preceding `balanceOf` call can fail before this check.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error ERC4626NoBytecodeAtAddress(address _contractAddress);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="TransferFailed" defaultOpen={false}>
+    The token call reverted or returned invalid data. The transfer helper accepts an empty response or a response whose first 32 bytes encode `true`. The error includes the token address, sender, receiver, amount, and raw response.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error TransferFailed(address _token, address _from, address _to, uint256 _amount, bytes _reason);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="Quote failures" defaultOpen={false}>
+    The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
+  </Accordion>
+</AccordionGroup>
+
+## Integration Notes
+
+Minting 11 share units in an empty vault costs 2 asset units. Approve the asset amount on the underlying token. The base `mint` function does not let the caller set a maximum cost.
+
+<ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
+{`import "@perfect-abstractions/compose/token/ERC4626/Mint/ERC4626MintMod.sol" as ERC4626MintMod;
+
+contract ExampleMintFacet {
+    error LimitExceeded();
+
+    function mintWithLimit(uint256 _shares, uint256 _maxAssets) external returns (uint256 assets) {
+        assets = ERC4626MintMod.mint(_shares, msg.sender);
+        if (assets > _maxAssets) {
+            revert LimitExceeded();
+        }
+    }
+
+    /**
+     * @notice Exports the mintWithLimit selector for diamond installation.
+     */
+    function exportSelectors() external pure returns (bytes memory) {
+        return bytes.concat(this.mintWithLimit.selector);
+    }
+}`}
+</ExpandableCode>
+
+The custom facet adds a limit check after calling the module. If the mint costs more than `_maxAssets`, the entire transaction reverts, including the token transfer.
+
+<LastUpdated date="2026-12-14T00:00:00.000Z" />

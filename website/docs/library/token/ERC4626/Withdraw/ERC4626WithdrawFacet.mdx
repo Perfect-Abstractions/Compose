@@ -1,0 +1,225 @@
+---
+sidebar_position: 100
+title: "ERC-4626 Withdraw Facet"
+description: "Check the withdrawal limit, preview the burn, and withdraw assets."
+sidebar_label: "Facet"
+gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/ERC4626/Withdraw/ERC4626WithdrawFacet.sol"
+---
+
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Callout from '@site/src/components/ui/Callout';
+import Accordion, { AccordionGroup } from '@site/src/components/ui/Accordion';
+import PropertyTable from '@site/src/components/api/PropertyTable';
+import ExpandableCode from '@site/src/components/code/ExpandableCode';
+import LastUpdated from '@site/src/components/docs/LastUpdated';
+import PackageImport from '@site/src/components/docs/PackageImport';
+
+<PackageImport />
+
+<DocSubtitle children="Check the withdrawal limit, preview the burn, and withdraw assets" />
+
+<Callout type="info" title="Key Features">
+- `withdraw` sends an exact amount of assets to the receiver.
+- `previewWithdraw` rounds up the number of shares the vault burns from the owner.
+- A [delegate](/docs/library/token/ERC20/Approve) needs a share allowance from the owner. The vault deducts the shares burned without emitting `Approval` and leaves unlimited allowances unchanged.
+</Callout>
+
+For custom facets, use [ERC4626WithdrawMod](/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawMod).
+
+## Storage
+
+<PropertyTable
+  properties={[
+    { name: "ERC4626_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc4626\")` stores the underlying token reference." },
+    { name: "ERC20_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc20\")` holds the ERC-20 share ledger." },
+    { name: "VIRTUAL_ASSET", type: "uint256", description: "One asset unit added for conversion only." },
+    { name: "VIRTUAL_SHARE", type: "uint256", description: "Ten share units added for conversion only." }
+  ]}
+  showRequired={false}
+/>
+
+<ExpandableCode language="solidity" maxLines={16} title="Storage layout">
+{`struct ERC20Storage {
+    mapping(address owner => uint256 balance) balanceOf;
+    uint256 totalSupply;
+    mapping(address owner => mapping(address spender => uint256 allowance)) allowance;
+}
+
+struct ERC4626Storage {
+    IERC20 asset;
+}`}
+</ExpandableCode>
+
+## Functions
+
+### maxWithdraw
+
+Returns the maximum amount of assets `_owner` can withdraw. The vault converts the owner's entire share balance to assets and rounds down. A delegate's allowance does not affect this limit.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function maxWithdraw(address _owner) external view returns (uint256 maxAssets);`}
+</ExpandableCode>
+
+**Parameters**
+
+<PropertyTable
+  properties={[
+    { name: "_owner", type: "address", description: "Holder whose shares back the withdrawal or redemption." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "maxAssets", type: "uint256", description: "`floor(balanceOf(_owner) * (totalAssets + 1) / (totalSupply + 10))` asset units." }
+  ]}
+  showRequired={false}
+/>
+
+### previewWithdraw
+
+Estimates how many shares the vault would burn to withdraw `_assets`. The preview ignores withdrawal limits, the owner's balance, and allowances. It rounds up, unlike `convertToShares`.
+
+`shares = ceil(_assets * (totalSupply + 10) / (totalAssets + 1))`
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function previewWithdraw(uint256 _assets) external view returns (uint256 shares);`}
+</ExpandableCode>
+
+**Parameters**
+
+<PropertyTable
+  properties={[
+    { name: "_assets", type: "uint256", description: "Exact underlying amount to send to the receiver." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "shares", type: "uint256", description: "Share units to burn. Use this value, not the asset amount, when approving a delegate." }
+  ]}
+  showRequired={false}
+/>
+
+### withdraw
+
+Sends exactly `_assets` to `_receiver` and returns the number of shares burned from `_owner`. The vault checks the withdrawal limit and any required allowance before burning shares. If the asset transfer fails, the entire withdrawal reverts.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function withdraw(uint256 _assets, address _receiver, address _owner) external returns (uint256 shares);`}
+</ExpandableCode>
+
+**Parameters**
+
+<PropertyTable
+  properties={[
+    { name: "_assets", type: "uint256", description: "Exact underlying amount to send to the receiver." },
+    { name: "_receiver", type: "address", description: "Recipient of the underlying assets." },
+    { name: "_owner", type: "address", description: "Holder whose shares back the withdrawal or redemption." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "shares", type: "uint256", description: "Share units burned from `_owner`, rounded up." }
+  ]}
+  showRequired={false}
+/>
+
+### exportSelectors
+
+Call this on the **facet contract** during installation. It returns the packed selectors for `maxWithdraw`, `previewWithdraw`, and `withdraw` in that order. The result excludes `exportSelectors` itself.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function exportSelectors() external pure returns (bytes memory);`}
+</ExpandableCode>
+
+## Events
+
+<AccordionGroup>
+  <Accordion title="Transfer" defaultOpen={false}>
+    The diamond emits `Transfer` when it burns shares, before sending the assets. `_from` is the owner, `_to` is `address(0)`, and `_value` is the number of shares burned.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`event Transfer(address indexed _from, address indexed _to, uint256 _value);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="Withdraw" defaultOpen={false}>
+    After transferring the assets, the vault emits `Withdraw`. It records who called the vault, how many assets `_receiver` received, and how many shares the vault burned from `_owner`.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`event Withdraw(address indexed _sender, address indexed _receiver, address indexed _owner, uint256 _assets, uint256 _shares);`}
+    </ExpandableCode>
+  </Accordion>
+</AccordionGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="ERC20InvalidReceiver" defaultOpen={false}>
+    Either `_receiver` or `_owner` is the zero address. The argument is the rejected address.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error ERC20InvalidReceiver(address _receiver);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="ERC4626InsufficientShares" defaultOpen={false}>
+    Withdrawing zero assets would burn zero shares. The vault requires at least one share unit and reverts with `(0, 1)`.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error ERC4626InsufficientShares(uint256 _shares, uint256 _required);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="ERC4626InsufficientAssets" defaultOpen={false}>
+    The requested amount exceeds the owner's limit. The arguments are the maximum and the requested assets.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error ERC4626InsufficientAssets(uint256 _assets, uint256 _required);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="ERC20InsufficientAllowance" defaultOpen={false}>
+    The share allowance that `_owner` granted to the caller is too low. The error reports the caller, the remaining allowance, and the number of shares required.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error ERC20InsufficientAllowance(address _spender, uint256 _allowance, uint256 _needed);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="ERC4626NoBytecodeAtAddress" defaultOpen={false}>
+    The transfer helper found no code at the token address. A preceding `balanceOf` call can fail before this check.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error ERC4626NoBytecodeAtAddress(address _contractAddress);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="TransferFailed" defaultOpen={false}>
+    The token call reverted or returned invalid data. The transfer helper accepts an empty response or a response whose first 32 bytes encode `true`. The error includes the token address, sender, receiver, amount, and raw response.
+
+    <ExpandableCode language="solidity" maxLines={5} title="Signature">
+{`error TransferFailed(address _token, address _from, address _to, uint256 _amount, bytes _reason);`}
+    </ExpandableCode>
+  </Accordion>
+
+  <Accordion title="Quote failures" defaultOpen={false}>
+    The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
+  </Accordion>
+</AccordionGroup>
+
+## Integration Notes
+
+For example, with 99 asset units and 1,000 share units outstanding, withdrawing 1 asset unit burns 11 share units, not 10. A delegate needs an allowance of at least 11 **share units** on the diamond.
+
+<LastUpdated date="2026-12-14T00:00:00.000Z" />

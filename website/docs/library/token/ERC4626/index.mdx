@@ -1,0 +1,72 @@
+---
+title: "ERC-4626 Tokenized Vaults"
+sidebar_label: "ERC-4626"
+description: "Build a tokenized vault with Compose and use ERC-20 shares to track ownership of its assets."
+---
+
+import DocCard, { DocCardGrid } from '@site/src/components/docs/DocCard';
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Icon from '@site/src/components/ui/Icon';
+
+# ERC-4626 Tokenized Vaults
+
+<DocSubtitle children="A vault holds one ERC-20 asset and issues ERC-20 shares" />
+
+<DocCardGrid columns={2}>
+  <DocCard
+    title="Vault Guide"
+    description="Set up a vault and learn how deposits and withdrawals work"
+    href="/docs/library/token/ERC4626/vault-guide"
+    icon={<Icon name="book" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Data"
+    description="Read the underlying token address and the balance held by the vault"
+    href="/docs/library/token/ERC4626/Data"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Convert to Shares"
+    description="Convert an asset amount to shares, rounding down"
+    href="/docs/library/token/ERC4626/ConvertToShares"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Convert to Assets"
+    description="Convert a share amount to assets, rounding down"
+    href="/docs/library/token/ERC4626/ConvertToAssets"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Deposit"
+    description="Supply an exact amount of assets and receive shares"
+    href="/docs/library/token/ERC4626/Deposit"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Mint"
+    description="Request an exact number of shares and pay in assets"
+    href="/docs/library/token/ERC4626/Mint"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Withdraw"
+    description="Receive an exact amount of assets by burning shares"
+    href="/docs/library/token/ERC4626/Withdraw"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="Redeem"
+    description="Burn an exact number of shares and receive assets"
+    href="/docs/library/token/ERC4626/Redeem"
+    icon={<Icon name="package" size={28} />}
+    size="medium"
+  />
+</DocCardGrid>

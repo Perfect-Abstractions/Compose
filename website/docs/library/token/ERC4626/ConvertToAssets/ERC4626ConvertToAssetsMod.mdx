@@ -1,0 +1,163 @@
+---
+sidebar_position: 110
+title: "ERC-4626 Convert to Assets Module"
+description: "Calculate an asset equivalent inside a custom facet."
+sidebar_label: "Module"
+gitSource: "https://github.com/Perfect-Abstractions/Compose/tree/main/src/token/ERC4626/ConvertToAssets/ERC4626ConvertToAssetsMod.sol"
+---
+
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Callout from '@site/src/components/ui/Callout';
+import PropertyTable from '@site/src/components/api/PropertyTable';
+import ExpandableCode from '@site/src/components/code/ExpandableCode';
+import LastUpdated from '@site/src/components/docs/LastUpdated';
+import PackageImport from '@site/src/components/docs/PackageImport';
+
+<PackageImport />
+
+<DocSubtitle children="Calculate an asset equivalent inside a custom facet" />
+
+<Callout type="info" title="Key Features">
+- `convertToAssets` values shares at the current exchange rate and rounds down.
+- The result is the same for every caller. Use `previewMint` to find out how much it costs to mint those shares.
+- The calculation reads the diamond's share supply and asset balance directly without calling another facet.
+</Callout>
+
+<Callout type="important" title="Module Usage">
+  Import this [module](/docs/foundations/facets-and-modules) into a custom facet or install [ERC4626ConvertToAssetsFacet](/docs/library/token/ERC4626/ConvertToAssets/ERC4626ConvertToAssetsFacet) on your diamond.
+</Callout>
+
+## Storage
+
+<PropertyTable
+  properties={[
+    { name: "ERC4626_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc4626\")` stores the underlying token reference." },
+    { name: "ERC20_STORAGE_POSITION", type: "bytes32", description: "`keccak256(\"erc20\")` holds the ERC-20 share ledger." },
+    { name: "VIRTUAL_ASSET", type: "uint256", description: "One asset unit added for conversion only." },
+    { name: "VIRTUAL_SHARE", type: "uint256", description: "Ten share units added for conversion only." }
+  ]}
+  showRequired={false}
+/>
+
+<ExpandableCode language="solidity" maxLines={16} title="Storage layout">
+{`struct ERC20Storage {
+    mapping(address owner => uint256 balance) balanceOf;
+    uint256 totalSupply;
+}
+
+struct ERC4626Storage {
+    IERC20 asset;
+}`}
+</ExpandableCode>
+
+## Functions
+
+### convertToAssets
+
+Returns the amount of the underlying asset equivalent to `_shares` at the current exchange rate. The calculation rounds down, excludes fees, and is independent of the caller.
+
+`assets = floor(_shares * (totalAssets + 1) / (totalSupply + 10))`
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function convertToAssets(uint256 _shares) view returns (uint256 assets);`}
+</ExpandableCode>
+
+**Parameters**
+
+<PropertyTable
+  properties={[
+    { name: "_shares", type: "uint256", description: "Amount in share base units." }
+  ]}
+  showRequired={false}
+/>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "assets", type: "uint256", description: "Asset units rounded down. Can be zero for a positive share amount." }
+  ]}
+  showRequired={false}
+/>
+
+## Module Helpers
+
+### getERC20Storage
+
+Locates the share ledger at `keccak256("erc20")`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getERC20Storage() pure returns (ERC20Storage storage s);`}
+</ExpandableCode>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "s", type: "ERC20Storage storage", description: "Live reference to the share ledger in diamond storage." }
+  ]}
+  showRequired={false}
+/>
+
+### getERC4626Storage
+
+Locates the vault configuration at `keccak256("erc4626")`.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getERC4626Storage() pure returns (ERC4626Storage storage s);`}
+</ExpandableCode>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "s", type: "ERC4626Storage storage", description: "Live reference to the vault's asset configuration." }
+  ]}
+  showRequired={false}
+/>
+
+### getVaultAddress
+
+Reads the current execution address. When a facet runs via `delegatecall`, this is the diamond, not the facet implementation.
+
+<ExpandableCode language="solidity" maxLines={16}>
+{`function getVaultAddress() view returns (address vault);`}
+</ExpandableCode>
+
+**Returns**
+
+<PropertyTable
+  properties={[
+    { name: "vault", type: "address", description: "Address whose underlying token balance backs the shares." }
+  ]}
+  showRequired={false}
+/>
+
+## Errors
+
+### Quote failures
+
+The calculation can revert if the underlying token's `balanceOf` call fails or returns invalid data. `MulDivMod` reverts with `MulDivOverflow()` if the result exceeds `type(uint256).max`. Adding the virtual assets or shares can also overflow.
+
+## Integration Notes
+
+In an empty vault, 11 share units convert to 1 asset unit. The base [redemption preview](/docs/library/token/ERC4626/Redeem/ERC4626RedeemFacet#previewredeem) rounds the same way. To buy 11 shares in that vault, [previewMint](/docs/library/token/ERC4626/Mint/ERC4626MintFacet#previewmint) quotes 2 asset units because it rounds up.
+
+<ExpandableCode language="solidity" maxLines={22} title="Example custom facet">
+{`import "@perfect-abstractions/compose/token/ERC4626/ConvertToAssets/ERC4626ConvertToAssetsMod.sol" as ERC4626ConvertToAssetsMod;
+
+contract ExampleConvertToAssetsFacet {
+    function assetEquivalent(uint256 _shares) external view returns (uint256) {
+        return ERC4626ConvertToAssetsMod.convertToAssets(_shares);
+    }
+
+    /**
+     * @notice Exports the assetEquivalent selector for diamond installation.
+     */
+    function exportSelectors() external pure returns (bytes memory) {
+        return bytes.concat(this.assetEquivalent.selector);
+    }
+}`}
+</ExpandableCode>
+
+<LastUpdated date="2026-12-14T00:00:00.000Z" />

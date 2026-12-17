@@ -1,0 +1,10 @@
+{
+  "label": "Convert to Shares",
+  "position": 2,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "library/token/ERC4626/ConvertToShares/index"
+  }
+}

@@ -1,0 +1,28 @@
+---
+title: "ERC-4626 Deposit"
+sidebar_label: "Deposit"
+description: "Supply an exact amount of assets and receive shares."
+---
+
+import DocCard, { DocCardGrid } from '@site/src/components/docs/DocCard';
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Icon from '@site/src/components/ui/Icon';
+
+<DocSubtitle children="Supply an exact amount of assets and receive shares" />
+
+<DocCardGrid columns={2}>
+  <DocCard
+    title="ERC-4626 Deposit Facet"
+    description="Check the deposit limit, preview shares, and deposit assets"
+    href="/docs/library/token/ERC4626/Deposit/ERC4626DepositFacet"
+    icon={<Icon name="showcase-facet" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="ERC-4626 Deposit Module"
+    description="Deposit an exact amount of assets in a custom facet"
+    href="/docs/library/token/ERC4626/Deposit/ERC4626DepositMod"
+    icon={<Icon name="box-detailed" size={28} />}
+    size="medium"
+  />
+</DocCardGrid>

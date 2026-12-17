@@ -1,0 +1,10 @@
+{
+  "label": "Deposit",
+  "position": 4,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "library/token/ERC4626/Deposit/index"
+  }
+}

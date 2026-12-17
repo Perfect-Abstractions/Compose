@@ -1,0 +1,28 @@
+---
+title: "ERC-4626 Mint"
+sidebar_label: "Mint"
+description: "Request an exact number of shares and pay in assets."
+---
+
+import DocCard, { DocCardGrid } from '@site/src/components/docs/DocCard';
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+import Icon from '@site/src/components/ui/Icon';
+
+<DocSubtitle children="Request an exact number of shares and pay in assets" />
+
+<DocCardGrid columns={2}>
+  <DocCard
+    title="ERC-4626 Mint Facet"
+    description="Check the mint limit, preview the cost, and mint shares"
+    href="/docs/library/token/ERC4626/Mint/ERC4626MintFacet"
+    icon={<Icon name="showcase-facet" size={28} />}
+    size="medium"
+  />
+  <DocCard
+    title="ERC-4626 Mint Module"
+    description="Mint an exact number of shares in a custom facet"
+    href="/docs/library/token/ERC4626/Mint/ERC4626MintMod"
+    icon={<Icon name="box-detailed" size={28} />}
+    size="medium"
+  />
+</DocCardGrid>

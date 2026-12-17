@@ -1,0 +1,74 @@
+---
+title: "ERC-4626 Vault Guide"
+sidebar_label: "Vault Guide"
+sidebar_position: 0
+description: "Set up a Compose vault, approve assets and shares, and calculate deposits and withdrawals."
+---
+
+import DocSubtitle from '@site/src/components/docs/DocSubtitle';
+
+<DocSubtitle children="Set up a diamond that holds assets and issues shares" />
+
+An [ERC-4626 vault](https://eips.ethereum.org/EIPS/eip-4626) holds a single ERC-20 token called the **asset**. Depositors receive **shares** that represent a fraction of the assets the vault manages.
+
+In Compose, the diamond is both the vault and the share token. Call the following functions on the diamond.
+
+- [`ERC4626DataFacet`](/docs/library/token/ERC4626/Data/ERC4626DataFacet) exposes `asset()` for the underlying token address and `totalAssets()` for the amount the vault holds.
+- [`ERC20DataFacet`](/docs/library/token/ERC20/Data/ERC20DataFacet) exposes `balanceOf(account)` for a holder's shares, `totalSupply()` for all outstanding shares, and `allowance(owner, spender)` for share allowances.
+
+## Diamond Setup
+
+1. Install the seven [ERC-4626 facets](/docs/library/token/ERC4626) alongside `ERC20DataFacet`, [`ERC20MetadataFacet`](/docs/library/token/ERC20/Metadata/ERC20MetadataFacet), [`ERC20ApproveFacet`](/docs/library/token/ERC20/Approve/ERC20ApproveFacet), and [`ERC20TransferFacet`](/docs/library/token/ERC20/Transfer/ERC20TransferFacet). The vault handles minting and burning shares, so omit standalone ERC-20 mint and burn functions.
+2. Set the underlying asset address and initialize the share metadata during deployment. To make one whole share worth one whole asset initially, give shares one more decimal place than the asset. For example, pair a 6-decimal asset with 7-decimal shares.
+
+[ExampleERC4626Diamond.sol](https://github.com/Perfect-Abstractions/Compose/blob/main/src/diamond/example/ExampleERC4626Diamond.sol) shows the constructor setup. The [integration test](https://github.com/Perfect-Abstractions/Compose/blob/main/test/integration/token/ERC4626/ERC4626Diamond.t.sol) walks through a deposit, a share transfer, and a redemption.
+
+## Deposits and Withdrawals
+
+`deposit` and `withdraw` take an exact asset amount and return the number of shares minted or burned. `mint` and `redeem` take an exact share amount and return the amount of assets transferred.
+
+Each facet provides the operation, its preview, and its limit.
+
+| Facet | Operation | Preview | Limit |
+| --- | --- | --- | --- |
+| [ERC4626DepositFacet](/docs/library/token/ERC4626/Deposit/ERC4626DepositFacet) | deposit | previewDeposit | maxDeposit |
+| [ERC4626MintFacet](/docs/library/token/ERC4626/Mint/ERC4626MintFacet) | mint | previewMint | maxMint |
+| [ERC4626WithdrawFacet](/docs/library/token/ERC4626/Withdraw/ERC4626WithdrawFacet) | withdraw | previewWithdraw | maxWithdraw |
+| [ERC4626RedeemFacet](/docs/library/token/ERC4626/Redeem/ERC4626RedeemFacet) | redeem | previewRedeem | maxRedeem |
+
+### Approvals
+
+For deposits and mints, the caller invokes `approve(diamond, assets)` on the **underlying token contract**. The receiver can be a different account.
+
+For withdrawals and redemptions, the owner can call the diamond directly. To let someone else withdraw or redeem, the owner calls `approve(spender, shares)` on the **diamond** through [`ERC20ApproveFacet`](/docs/library/token/ERC20/Approve/ERC20ApproveFacet#approve).
+
+### Previews and Limits
+
+A preview estimates the result at the current exchange rate. It assumes the vault accepts the full amount, regardless of account limits, balances, or allowances.
+
+For a successful operation in the [same transaction](https://eips.ethereum.org/EIPS/eip-4626#previewdeposit), the receiver gets at least the amount quoted by `previewDeposit` or `previewRedeem`. The caller pays at most the assets quoted by `previewMint`, and the vault burns at most the shares quoted by `previewWithdraw`.
+
+The limit functions report how much the vault allows for a particular account. `maxDeposit(receiver)` and `maxWithdraw(owner)` return amounts in assets. `maxMint(receiver)` and `maxRedeem(owner)` return amounts in shares.
+
+For example, call `maxWithdraw(owner)` to find out how many assets the owner can withdraw. Then call `previewWithdraw(assets)` to see how many shares that withdrawal would burn.
+
+## Conversions and Rounding
+
+Both conversion functions round down and return the same result for every caller at a given exchange rate. Conversions exclude vault fees, while previews include them. The base Compose vault charges no entry or exit fees.
+
+Compose uses one virtual asset unit and ten virtual share units when calculating the exchange rate. These units do not appear in `totalAssets()` or `totalSupply()`.
+
+- [`ERC4626ConvertToSharesFacet`](/docs/library/token/ERC4626/ConvertToShares/ERC4626ConvertToSharesFacet) implements `convertToShares(assets)` using `floor(assets * (totalSupply + 10) / (totalAssets + 1))`.
+- [`ERC4626ConvertToAssetsFacet`](/docs/library/token/ERC4626/ConvertToAssets/ERC4626ConvertToAssetsFacet) implements `convertToAssets(shares)` using `floor(shares * (totalAssets + 1) / (totalSupply + 10))`.
+
+The vault rounds down the shares minted by `deposit` and the assets paid out by `redeem`. It rounds up the assets required by `mint` and the shares burned by `withdraw`.
+
+Suppose a vault holds 100 asset units and has 1,000 share units outstanding. At that rate, 11 share units are worth 1.1 asset units. `previewMint(11)` rounds the cost up to 2 asset units, while `previewRedeem(11)` rounds the payout down to 1. Using `convertToAssets(11)` to estimate the mint cost would leave the caller one unit short.
+
+## Implementation Notes
+
+- The base vault expects the recipient to receive the full transfer amount. It does not support fee-on-transfer tokens.
+- A direct transfer to the diamond increases [`totalAssets()`](/docs/library/token/ERC4626/Data/ERC4626DataFacet#totalassets) without minting shares. This can change the exchange rate between a preview and the transaction.
+- All four operations reject zero amounts. A deposit that would mint zero shares or a redemption that would return zero assets also reverts.
+- Each facet and module implements its own vault accounting logic. Replacing one facet does not change the behavior of other facets, even when they perform the same calculations.
+- When building [custom facets](/docs/foundations/facets-and-modules), make sure that conversions, previews, limits, and vault operations follow the same accounting rules.

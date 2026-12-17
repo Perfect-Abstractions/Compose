@@ -1,0 +1,10 @@
+{
+  "label": "Convert to Assets",
+  "position": 3,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "library/token/ERC4626/ConvertToAssets/index"
+  }
+}
