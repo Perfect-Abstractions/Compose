@@ -398,7 +398,7 @@ The whole flow lives here. Your facet supplies the external entrypoint and nothi
 Import the module under a namespace and call it from your facet:
 
 <ExpandableCode language="solidity" maxLines={16} title="Exposing permit from a custom facet">
-{`import "src/token/ERC20/Permit/ERC20PermitMod.sol" as ERC20PermitMod;
+{`import "@perfect-abstractions/compose/token/ERC20/Permit/ERC20PermitMod.sol" as ERC20PermitMod;
 
 contract MyFacet {
     function permit(

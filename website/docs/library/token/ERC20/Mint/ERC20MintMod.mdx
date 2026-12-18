@@ -212,8 +212,8 @@ No permission is checked. Gate this behind your own authorization. Minting `0` i
 Import the module under a namespace and call it from your facet:
 
 <ExpandableCode language="solidity" maxLines={16} title="Calling mint from a guarded facet">
-{`import "src/token/ERC20/Mint/ERC20MintMod.sol" as ERC20MintMod;
-import "src/access/Owner/Data/OwnerDataMod.sol" as OwnerDataMod;
+{`import "@perfect-abstractions/compose/token/ERC20/Mint/ERC20MintMod.sol" as ERC20MintMod;
+import "@perfect-abstractions/compose/access/Owner/Data/OwnerDataMod.sol" as OwnerDataMod;
 
 contract MyFacet {
     function mintTo(address _account, uint256 _value) external {

@@ -247,8 +247,8 @@ No allowance is consulted and no permission is checked. Gate this behind your ow
 Import the module under a namespace and call it from your facet:
 
 <ExpandableCode language="solidity" maxLines={16} title="Calling burn from a guarded facet">
-{`import "src/token/ERC20/Burn/ERC20BurnMod.sol" as ERC20BurnMod;
-import "src/access/Owner/Data/OwnerDataMod.sol" as OwnerDataMod;
+{`import "@perfect-abstractions/compose/token/ERC20/Burn/ERC20BurnMod.sol" as ERC20BurnMod;
+import "@perfect-abstractions/compose/access/Owner/Data/OwnerDataMod.sol" as OwnerDataMod;
 
 contract MyFacet {
     function burnFromAccount(address _account, uint256 _value) external {

@@ -427,7 +427,7 @@ The allowance is checked **before** the balance. If both are insufficient, the c
 Import the module under a namespace and call it from your facet:
 
 <ExpandableCode language="solidity" maxLines={16} title="Calling transfer from a custom facet">
-{`import "src/token/ERC20/Transfer/ERC20TransferMod.sol" as ERC20TransferMod;
+{`import "@perfect-abstractions/compose/token/ERC20/Transfer/ERC20TransferMod.sol" as ERC20TransferMod;
 
 contract MyFacet {
     function transferTokens(address _to, uint256 _value) external returns (bool) {

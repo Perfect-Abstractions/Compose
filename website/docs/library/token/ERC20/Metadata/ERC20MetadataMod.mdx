@@ -127,7 +127,7 @@ There is **no** `msg.sender` or role check. Use only from trusted initialization
 Import the module under a namespace and call it from your diamond constructor:
 
 <ExpandableCode language="solidity" maxLines={12} title="Setting metadata during deployment">
-{`import "src/token/ERC20/Metadata/ERC20MetadataMod.sol" as ERC20MetadataMod;
+{`import "@perfect-abstractions/compose/token/ERC20/Metadata/ERC20MetadataMod.sol" as ERC20MetadataMod;
 
 contract MyDiamond {
     constructor() {
