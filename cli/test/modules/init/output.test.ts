@@ -20,7 +20,8 @@ describe("init success output", () => {
 
     showSuccess(ctx);
 
-    expect(log.mock.calls.flat().join("\n")).toContain('cd "../generated-projects/my-diamond"');
+    const relativePath = path.join("..", "generated-projects", "my-diamond");
+    expect(log.mock.calls.flat().join("\n")).toContain(`cd "${relativePath}"`);
   });
 
   it("omits the directory change when already in the project directory", () => {
