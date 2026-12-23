@@ -1,10 +1,11 @@
+import type { Address, Hex } from "viem";
 import { describe, expect, it } from "vitest";
 import { HashingAdapter } from "../../../src/adapters/IHashingAdapter/adapter";
 import { LockFileModule } from "../../../src/modules/lockFile/module";
 import { ComposeLock, DiamondDeployment } from "../../../src/modules/lockFile/types";
 
 describe("LockFileModule.isLockStale", () => {
-  const createTestLock = (facetHash: string): ComposeLock => ({
+  const createTestLock = (facetHash: Hex): ComposeLock => ({
     compose: "0.0.3",
     deployments: {
       MyDiamond: {
@@ -25,7 +26,7 @@ describe("LockFileModule.isLockStale", () => {
 
   it("returns true when diamond not found in lock", () => {
     const lock = createTestLock("0x...");
-    const addresses = ["0xabcdef1234567890abcdef1234567890abcdef12"];
+    const addresses: Address[] = ["0xabcdef1234567890abcdef1234567890abcdef12"];
 
     const stale = LockFileModule.isLockStale(lock, "UnknownDiamond", "sepolia", addresses, HashingAdapter);
     expect(stale).toBe(true);
@@ -33,7 +34,7 @@ describe("LockFileModule.isLockStale", () => {
 
   it("returns true when chain not found in lock", () => {
     const lock = createTestLock("0x...");
-    const addresses = ["0xabcdef1234567890abcdef1234567890abcdef12"];
+    const addresses: Address[] = ["0xabcdef1234567890abcdef1234567890abcdef12"];
 
     const stale = LockFileModule.isLockStale(lock, "MyDiamond", "mainnet", addresses, HashingAdapter);
     expect(stale).toBe(true);
@@ -41,14 +42,14 @@ describe("LockFileModule.isLockStale", () => {
 
   it("returns true when facet addresses differ", () => {
     const lock = createTestLock("0x0000000000000000000000000000000000000000000000000000000000000000");
-    const addresses = ["0xabcdef1234567890abcdef1234567890abcdef12"];
+    const addresses: Address[] = ["0xabcdef1234567890abcdef1234567890abcdef12"];
 
     const stale = LockFileModule.isLockStale(lock, "MyDiamond", "sepolia", addresses, HashingAdapter);
     expect(stale).toBe(true);
   });
 
   it("returns false when facet addresses match", () => {
-    const addresses = ["0xabcdef1234567890abcdef1234567890abcdef12"];
+    const addresses: Address[] = ["0xabcdef1234567890abcdef1234567890abcdef12"];
     const facetHash = LockFileModule.computeFacetHash(addresses, HashingAdapter);
     const lock = createTestLock(facetHash);
 
@@ -57,7 +58,7 @@ describe("LockFileModule.isLockStale", () => {
   });
 
   it("returns true when the instance is not recorded", () => {
-    const addresses = ["0xabcdef1234567890abcdef1234567890abcdef12"];
+    const addresses: Address[] = ["0xabcdef1234567890abcdef1234567890abcdef12"];
     const facetHash = LockFileModule.computeFacetHash(addresses, HashingAdapter);
     const lock = createTestLock(facetHash);
 
@@ -158,7 +159,7 @@ describe("LockFileModule.setDeployment", () => {
       "default",
       deployment,
     );
-    const newDeployment = { ...deployment, diamond: "0x9999999999999999999999999999999999999999" };
+    const newDeployment: DiamondDeployment = { ...deployment, diamond: "0x9999999999999999999999999999999999999999" };
 
     const updated = LockFileModule.setDeployment(
       lockWithDeployment,
@@ -179,7 +180,7 @@ describe("LockFileModule.setDeployment", () => {
       "default",
       deployment,
     );
-    const baseDeployment = { ...deployment, diamond: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
+    const baseDeployment: DiamondDeployment = { ...deployment, diamond: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
 
     const updated = LockFileModule.setDeployment(
       lockWithSepolia,
@@ -201,7 +202,7 @@ describe("LockFileModule.setDeployment", () => {
       "default",
       deployment,
     );
-    const staging = { ...deployment, diamond: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" };
+    const staging: DiamondDeployment = { ...deployment, diamond: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" };
 
     const updated = LockFileModule.setDeployment(lock, "MyDiamond", "sepolia", "staging", staging);
     expect(updated.deployments.MyDiamond?.sepolia.default).toEqual(deployment);

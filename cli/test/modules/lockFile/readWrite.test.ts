@@ -19,7 +19,7 @@ describe("LockFileModule.readLockFile / writeLockFile", () => {
   it("returns null result when lock file doesn't exist", async () => {
     const ctx = await LockFileModule.readLockFile(harness.ctx);
     expect(ctx.state.lockFile?.success).toBe(true);
-    expect(ctx.state.lockFile?.result).toBeNull();
+    expect(ctx.state.lockFile).toHaveProperty("result", null);
   });
 
   it("writes and reads back lock file atomically", async () => {
@@ -29,7 +29,7 @@ describe("LockFileModule.readLockFile / writeLockFile", () => {
     expect(writeCtx.state.lockFileWrite?.success).toBe(true);
 
     const readCtx = await LockFileModule.readLockFile(harness.ctx);
-    expect(readCtx.state.lockFile?.result?.lock).toEqual(lock);
+    expect(readCtx.state.lockFile).toHaveProperty("result.lock", lock);
   });
 
   it("rejects invalid JSON in lock file", async () => {
@@ -38,7 +38,7 @@ describe("LockFileModule.readLockFile / writeLockFile", () => {
 
     const ctx = await LockFileModule.readLockFile(harness.ctx);
     expect(ctx.state.lockFile?.success).toBe(false);
-    expect(ctx.state.lockFile?.error?.code).toBe("LOCK_FILE_INVALID");
+    expect(ctx.state.lockFile).toHaveProperty("error.code", "LOCK_FILE_INVALID");
   });
 
   it("rejects structurally invalid lock file", async () => {
@@ -47,7 +47,7 @@ describe("LockFileModule.readLockFile / writeLockFile", () => {
 
     const ctx = await LockFileModule.readLockFile(harness.ctx);
     expect(ctx.state.lockFile?.success).toBe(false);
-    expect(ctx.state.lockFile?.error?.message).toContain("missing 'deployments'");
+    expect(ctx.state.lockFile).toHaveProperty("error.message", expect.stringContaining("missing 'deployments'"));
   });
 
   it("handles missing directories", async () => {
@@ -61,7 +61,7 @@ describe("LockFileModule.readLockFile / writeLockFile", () => {
     expect(writeCtx.state.lockFileWrite?.success).toBe(true);
 
     const readCtx = await LockFileModule.readLockFile(ctx);
-    expect(readCtx.state.lockFile?.result?.lock).toEqual(lock);
+    expect(readCtx.state.lockFile).toHaveProperty("result.lock", lock);
   });
 
   it("overwrites existing lock file", async () => {
@@ -72,7 +72,7 @@ describe("LockFileModule.readLockFile / writeLockFile", () => {
     await LockFileModule.writeLockFile(harness.ctx, lock2);
 
     const readCtx = await LockFileModule.readLockFile(harness.ctx);
-    expect(readCtx.state.lockFile?.result?.lock).toEqual(lock2);
+    expect(readCtx.state.lockFile).toHaveProperty("result.lock", lock2);
   });
 
   it("does not read or write an ancestor lock for a nested project root", async () => {
@@ -88,12 +88,12 @@ describe("LockFileModule.readLockFile / writeLockFile", () => {
     nestedCtx.param.projectRoot = nestedRoot;
 
     const readCtx = await LockFileModule.readLockFile(nestedCtx);
-    expect(readCtx.state.lockFile?.result).toBeNull();
+    expect(readCtx.state.lockFile).toHaveProperty("result", null);
 
     const nestedLock = LockFileModule.createEmptyLock("0.4.0");
     const writeCtx = await LockFileModule.writeLockFile(readCtx, nestedLock);
 
-    expect(writeCtx.state.lockFileWrite?.result?.path).toBe(nestedLockPath);
+    expect(writeCtx.state.lockFileWrite).toHaveProperty("result.path", nestedLockPath);
     expect(JSON.parse(await fs.readFile(parentLockPath, "utf8"))).toEqual(parentLock);
     expect(JSON.parse(await fs.readFile(nestedLockPath, "utf8"))).toEqual(nestedLock);
   });

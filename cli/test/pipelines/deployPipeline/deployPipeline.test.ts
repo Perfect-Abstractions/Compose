@@ -29,7 +29,7 @@ afterEach(async () => {
 
 function output(): string {
   return [...logSpy.mock.calls, ...errorSpy.mock.calls]
-    .map((call) => call.map((value) => String(value)).join(" "))
+    .map((call) => call.map(String).join(" "))
     .join("\n");
 }
 

@@ -36,7 +36,6 @@ describe("facet batch manifests", () => {
     const install = createInstallFacetBatch({
       Token: [
         { name: "ERC20BurnFacet" },
-        "src/facets/TransferFacet.sol:TransferFacet",
         {
           name: "FeeFacet",
           source: "local",
@@ -53,6 +52,17 @@ describe("facet batch manifests", () => {
 
     expect(await readFacetBatch(installPath, "install")).toEqual(install);
     expect(await readFacetBatch(removePath, "remove")).toEqual(remove);
+  });
+
+  it("normalizes a local install path to a facet reference", () => {
+    const contract = "src/facets/TransferFacet.sol:TransferFacet";
+    expect(validateFacetBatch({
+      version: 1,
+      operation: "install",
+      diamonds: { Token: [contract] },
+    })).toEqual(createInstallFacetBatch({
+      Token: [{ name: "TransferFacet", source: "local", contract }],
+    }));
   });
 
   it("rejects invalid versions, empty batches, and operation mismatches", () => {

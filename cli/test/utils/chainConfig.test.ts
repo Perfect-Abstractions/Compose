@@ -2,7 +2,6 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { RPCAdapterError } from "../../src/adapters/IRPCAdapter/errors";
 import { resolveChainConfig } from "../../src/utils/chainConfig";
 
 const temporaryDirectories: string[] = [];
@@ -91,7 +90,7 @@ describe("resolveChainConfig", () => {
   it("fails when an interpolated variable is missing", async () => {
     const root = await projectWithCompose({ chains: { sepolia: { rpc: "${TEST_RPC_URL}", chainId: 11155111 } } });
 
-    await expect(resolveChainConfig({ chainKey: "sepolia", projectRoot: root })).rejects.toMatchObject<Partial<RPCAdapterError>>({
+    await expect(resolveChainConfig({ chainKey: "sepolia", projectRoot: root })).rejects.toMatchObject({
       code: "RPC_ENV_VAR_MISSING",
     });
   });
@@ -99,13 +98,13 @@ describe("resolveChainConfig", () => {
   it("fails when the default local chain is absent", async () => {
     const root = await projectWithCompose({ chains: { sepolia: { rpc: "https://example.test", chainId: 11155111 } } });
 
-    await expect(resolveChainConfig({ projectRoot: root })).rejects.toMatchObject<Partial<RPCAdapterError>>({ code: "RPC_CHAIN_NOT_FOUND" });
+    await expect(resolveChainConfig({ projectRoot: root })).rejects.toMatchObject({ code: "RPC_CHAIN_NOT_FOUND" });
   });
 
   it("rejects invalid chain keys and chain definitions", async () => {
     const root = await projectWithCompose({ chains: { local: { rpc: "https://example.test", chainId: 31337 } } });
 
-    await expect(resolveChainConfig({ chainKey: null, projectRoot: root })).rejects.toMatchObject<Partial<RPCAdapterError>>({ code: "RPC_INVALID_CONFIGURATION" });
-    await expect(resolveChainConfig({ chainKey: "missing", projectRoot: root })).rejects.toMatchObject<Partial<RPCAdapterError>>({ code: "RPC_CHAIN_NOT_FOUND" });
+    await expect(resolveChainConfig({ chainKey: null, projectRoot: root })).rejects.toMatchObject({ code: "RPC_INVALID_CONFIGURATION" });
+    await expect(resolveChainConfig({ chainKey: "missing", projectRoot: root })).rejects.toMatchObject({ code: "RPC_CHAIN_NOT_FOUND" });
   });
 });

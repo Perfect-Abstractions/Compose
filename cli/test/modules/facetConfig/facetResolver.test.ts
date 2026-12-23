@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { BasesCatalog } from "../../../src/modules/config/types";
+import type { BasesCatalog, FacetEntry } from "../../../src/modules/config/types";
 import {
   copyCatalogFacetSources,
   findLocalContractMatches,
@@ -11,6 +11,10 @@ import {
 } from "../../../src/modules/facetConfig/facetResolver";
 
 const temporaryRoots: string[] = [];
+
+function catalogFacet(path: string): FacetEntry {
+  return { path, constructor: undefined };
+}
 
 async function createProject(): Promise<string> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "compose-facet-resolver-"));
@@ -35,20 +39,20 @@ describe("facet install choices", () => {
       globals: {
         diamond: {
           label: "Diamond",
-          required: { DiamondInspectFacet: { path: "@perfect-abstractions/compose/diamond/DiamondInspectFacet.sol" } },
-          optional: { DiamondUpgradeFacet: { path: "@perfect-abstractions/compose/diamond/DiamondUpgradeFacet.sol" } },
+          required: { DiamondInspectFacet: catalogFacet("@perfect-abstractions/compose/diamond/DiamondInspectFacet.sol") },
+          optional: { DiamondUpgradeFacet: catalogFacet("@perfect-abstractions/compose/diamond/DiamondUpgradeFacet.sol") },
         },
         libraries: {
           label: "Libraries",
           required: {},
-          optional: { ERC165Facet: { path: "@perfect-abstractions/compose/interfaceDetection/ERC165/ERC165Facet.sol" } },
+          optional: { ERC165Facet: catalogFacet("@perfect-abstractions/compose/interfaceDetection/ERC165/ERC165Facet.sol") },
         },
       },
       features: {
         "erc-20": {
           label: "ERC-20",
-          required: { ERC20DataFacet: { path: "@perfect-abstractions/compose/token/ERC20/Data/ERC20DataFacet.sol" } },
-          optional: { ERC20BurnFacet: { path: "@perfect-abstractions/compose/token/ERC20/Burn/ERC20BurnFacet.sol" } },
+          required: { ERC20DataFacet: catalogFacet("@perfect-abstractions/compose/token/ERC20/Data/ERC20DataFacet.sol") },
+          optional: { ERC20BurnFacet: catalogFacet("@perfect-abstractions/compose/token/ERC20/Burn/ERC20BurnFacet.sol") },
         },
       },
     };
@@ -94,7 +98,7 @@ describe("bare facet references", () => {
         fees: {
           label: "Fees",
           required: {},
-          optional: { FeeFacet: { path: "@perfect-abstractions/compose/token/ERC20/Fee/FeeFacet.sol" } },
+          optional: { FeeFacet: catalogFacet("@perfect-abstractions/compose/token/ERC20/Fee/FeeFacet.sol") },
         },
       },
     };
