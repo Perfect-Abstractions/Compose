@@ -181,7 +181,7 @@ describe.sequential("deploy pipeline E2E", () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "compose-account-home-"));
     const keystores = path.join(home, ".foundry", "keystores");
     const account = path.basename(home);
-    let accountLink: string | undefined;
+    let copiedKeystore: string | undefined;
     const password = "compose-e2e-keystore-password";
     const deployerAddress = privateKeyToAccount(ANVIL_PRIVATE_KEY).address;
     const passwordFile = path.join(harness.projectRoot, ".compose-e2e-password");
@@ -207,8 +207,8 @@ describe.sequential("deploy pipeline E2E", () => {
         const directory = path.join(os.homedir(), ".foundry", "keystores");
         await fs.mkdir(directory, { recursive: true });
         const target = path.join(directory, account);
-        await fs.link(path.join(keystores, account), target);
-        accountLink = target;
+        await fs.copyFile(path.join(keystores, account), target, fs.constants.COPYFILE_EXCL);
+        copiedKeystore = target;
       }
 
       await harness.writeComposeJson(BASE_FACETS, harness.rpcUrl);
@@ -264,7 +264,7 @@ describe.sequential("deploy pipeline E2E", () => {
       const deployment = await harness.readDeployment();
       expect(deployment.deployer?.toLowerCase()).toBe(deployerAddress.toLowerCase());
     } finally {
-      if (accountLink) await fs.unlink(accountLink);
+      if (copiedKeystore) await fs.unlink(copiedKeystore);
       await fs.rm(passwordFile, { force: true });
       await fs.rm(home, { recursive: true, force: true });
     }
