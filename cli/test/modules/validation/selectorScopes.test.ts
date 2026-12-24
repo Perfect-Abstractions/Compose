@@ -18,7 +18,7 @@ describe("selector collision scopes", () => {
     });
 
     expect(ctx.state.validationSelectorCollisions?.success).toBe(true);
-    expect(ctx.state.validationSelectorCollisions?.result).toEqual({
+    expect(ctx.state.validationSelectorCollisions).toHaveProperty("result", {
       checkedFacets: 2,
       collisions: [],
     });
@@ -39,7 +39,7 @@ describe("selector collision scopes", () => {
     });
 
     expect(ctx.state.validationSelectorCollisions?.success).toBe(false);
-    expect(ctx.state.validationSelectorCollisions?.result).toEqual({
+    expect(ctx.state.validationSelectorCollisions).toHaveProperty("result", {
       checkedFacets: 2,
       collisions: [
         expect.objectContaining({

@@ -411,6 +411,7 @@ describe("FacetConfigModule", () => {
             optional: {
               CounterIncrementFacet: {
                 path: "./src/templates/counter/CounterIncrementFacet.sol",
+                constructor: undefined,
               },
             },
           },
@@ -461,6 +462,7 @@ describe("FacetConfigModule", () => {
             optional: {
               NestedImportFacet: {
                 path: path.join(templateRoot, "NestedImportFacet.sol"),
+                constructor: undefined,
               },
             },
           },
@@ -495,6 +497,7 @@ describe("FacetConfigModule", () => {
             optional: {
               CounterIncrementFacet: {
                 path: "./src/templates/counter/CounterIncrementFacet.sol",
+                constructor: undefined,
               },
             },
           },

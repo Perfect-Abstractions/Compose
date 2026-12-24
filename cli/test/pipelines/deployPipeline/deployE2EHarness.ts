@@ -242,6 +242,14 @@ export async function createDeployE2EHarness(): Promise<DeployE2EHarness> {
     cwd: root,
     windowsHide: true,
   });
+  const anvilClosed = new Promise<void>((resolve) => anvil.once("close", () => resolve()));
+
+  async function cleanup(): Promise<void> {
+    anvil.kill("SIGTERM");
+    // Windows keeps the working directory locked until Anvil exits.
+    await anvilClosed;
+    await fs.rm(root, { recursive: true, force: true });
+  }
 
   try {
     await waitForRPC(rpcUrl, anvil);
@@ -275,14 +283,10 @@ export async function createDeployE2EHarness(): Promise<DeployE2EHarness> {
       async writeComposeJson(facets, configuredRpcUrl = rpcUrl) {
         await writeComposeJson(projectRoot, configuredRpcUrl, facets);
       },
-      async cleanup() {
-        anvil.kill("SIGTERM");
-        await fs.rm(root, { recursive: true, force: true });
-      },
+      cleanup,
     };
   } catch (error) {
-    anvil.kill("SIGTERM");
-    await fs.rm(root, { recursive: true, force: true });
+    await cleanup();
     throw error;
   }
 }

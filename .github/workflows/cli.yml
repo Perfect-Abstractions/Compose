@@ -71,6 +71,12 @@ jobs:
       - name: Run tests
         run: npm run cli@test
 
+      # The adapter tests install the Hardhat fixture dependencies used by tsc.
+      - name: Type-check CLI tests
+        if: matrix.node-version == '24.x'
+        working-directory: cli
+        run: npx tsc -p tsconfig.test.json
+
       - name: Pack CLI for smoke tests
         id: pack-cli
         working-directory: cli

@@ -61,8 +61,7 @@ describe("BytecodeValidationModule", () => {
       ctx,
       { rpc, diamond: diamondAdapter, validator },
     );
-    expect(defaultResult.state.bytecodeDeploymentValidation.result)
-      .toMatchObject({ instance: "default" });
+    expect(defaultResult.state.bytecodeDeploymentValidation).toHaveProperty("result.instance", "default");
 
     const staging = Context.create();
     staging.param = { ...ctx.param, instance: "staging" };
@@ -70,8 +69,7 @@ describe("BytecodeValidationModule", () => {
       staging,
       { rpc, diamond: diamondAdapter, validator },
     );
-    expect(stagingResult.state.bytecodeDeploymentValidation.result)
-      .toMatchObject({ instance: "staging" });
+    expect(stagingResult.state.bytecodeDeploymentValidation).toHaveProperty("result.instance", "staging");
   });
 
   it("includes the instance in merged failure records", () => {
@@ -114,11 +112,13 @@ describe("BytecodeValidationModule", () => {
     const result = await BytecodeValidationModule.validateDeployment(ctx, { rpc, diamond: diamondAdapter, validator });
     const state = result.state.bytecodeDeploymentValidation;
 
-    expect(state.success).toBe(true);
-    expect(state.result).toMatchObject({
-      complete: false,
-      introspectionError: "packed selectors are invalid",
-      facets: [],
+    expect(state).toMatchObject({
+      success: true,
+      result: {
+        complete: false,
+        introspectionError: "packed selectors are invalid",
+        facets: [],
+      },
     });
     expect(validator.validate).not.toHaveBeenCalled();
   });
@@ -149,12 +149,12 @@ describe("BytecodeValidationModule", () => {
 
     const result = await BytecodeValidationModule.validateDeployment(ctx, { rpc, diamond: diamondAdapter, validator });
 
-    expect(result.state.bytecodeDeploymentValidation.success).toBe(false);
-    expect(result.state.bytecodeDeploymentValidation.error?.code).toBe(
-      "BYTECODE_STORAGE_COLLISION_DETECTED",
-    );
-    expect(result.state.bytecodeDeploymentValidation.result).toMatchObject({
-      facets: [{ report: { collisions: [{ sourceNames: ["src/ExampleFacet.sol"] }] } }],
+    expect(result.state.bytecodeDeploymentValidation).toMatchObject({
+      success: false,
+      error: { code: "BYTECODE_STORAGE_COLLISION_DETECTED" },
+      result: {
+        facets: [{ report: { collisions: [{ sourceNames: ["src/ExampleFacet.sol"] }] } }],
+      },
     });
   });
 
@@ -168,10 +168,13 @@ describe("BytecodeValidationModule", () => {
     const result = await BytecodeValidationModule.validateDeployment(ctx, { rpc, diamond: diamondAdapter, validator });
     const state = result.state.bytecodeDeploymentValidation;
 
-    expect(state.success).toBe(true);
-    expect(state.result).toMatchObject({ complete: false });
-    expect((state.result as { facets: Array<{ uncertain: string }> }).facets[0].uncertain)
-      .toContain("this facet was not validated");
+    expect(state).toMatchObject({
+      success: true,
+      result: {
+        complete: false,
+        facets: [{ uncertain: expect.stringContaining("this facet was not validated") }],
+      },
+    });
     expect(validator.validate).not.toHaveBeenCalled();
   });
 
@@ -190,8 +193,7 @@ describe("BytecodeValidationModule", () => {
     const state = result.state.bytecodeDeploymentValidation;
 
     expect(state.success).toBe(false);
-    expect((state.result as { facets: Array<{ error: string | null }> }).facets[0].error)
-      .toBe("code unavailable");
+    expect(state).toHaveProperty("result.facets.0.error", "code unavailable");
     expect(validator.validate).toHaveBeenCalledOnce();
   });
 });

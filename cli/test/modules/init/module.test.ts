@@ -45,7 +45,7 @@ describe("InitModule.runInitNonInteractive", () => {
       "AccessControlGrantBatchFacet",
     ]);
     expect(result.state.entry?.success).toBe(true);
-    expect(result.state.entry?.result).toEqual(expect.objectContaining({
+    expect(result.state.entry).toHaveProperty("result", expect.objectContaining({
       framework: "foundry",
       selectedBaseKey: "erc-20",
       upgradeable: false,
@@ -63,7 +63,7 @@ describe("InitModule.runInitNonInteractive", () => {
 
       expect(result.param.libraries).toEqual([]);
       expect(result.param.access).toEqual([]);
-      expect(result.state.entry?.result).toEqual(expect.objectContaining({
+      expect(result.state.entry).toHaveProperty("result", expect.objectContaining({
         upgradeable: false,
         selectedLibraries: [],
         selectedAccess: [],
@@ -83,7 +83,7 @@ describe("InitModule.runInitNonInteractive", () => {
 
       expect(result.param.libraries).toEqual(["DiamondUpgradeFacet"]);
       expect(result.param.access).toEqual(["owner"]);
-      expect(result.state.entry?.result).toEqual(expect.objectContaining({
+      expect(result.state.entry).toHaveProperty("result", expect.objectContaining({
         upgradeable: true,
         selectedLibraries: ["DiamondUpgradeFacet"],
         selectedAccess: ["owner"],
@@ -101,7 +101,7 @@ describe("InitModule.runInitNonInteractive", () => {
 
     expect(result.param.libraries).toEqual([]);
     expect(result.param.access).toEqual([]);
-    expect(result.state.entry?.result).toEqual(expect.objectContaining({ upgradeable: false }));
+    expect(result.state.entry).toHaveProperty("result.upgradeable", false);
   });
 
   it("keeps an explicitly selected ownership base", async () => {
@@ -132,7 +132,7 @@ describe("InitModule.runInitNonInteractive", () => {
 
       expect(result.param.libraries).toEqual(["DiamondUpgradeFacet"]);
       expect(result.param.access).toEqual(["owner"]);
-      expect(result.state.entry?.result).toEqual(expect.objectContaining({ upgradeable: true }));
+      expect(result.state.entry).toHaveProperty("result.upgradeable", true);
     } finally {
       logs.mockRestore();
     }

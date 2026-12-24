@@ -179,22 +179,37 @@ describe.sequential("deploy pipeline E2E", () => {
 
   it("deploys with a Compose account alias backed by a Foundry keystore", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "compose-account-home-"));
+    const keystores = path.join(home, ".foundry", "keystores");
+    const account = path.basename(home);
+    let copiedKeystore: string | undefined;
     const password = "compose-e2e-keystore-password";
     const deployerAddress = privateKeyToAccount(ANVIL_PRIVATE_KEY).address;
     const passwordFile = path.join(harness.projectRoot, ".compose-e2e-password");
     const childEnv = { HOME: home, ETH_PASSWORD: passwordFile };
 
     try {
+      await fs.mkdir(keystores, { recursive: true });
       await fs.writeFile(passwordFile, `${password}\n`, { encoding: "utf8", mode: 0o600 });
       execFileSync("cast", [
         "wallet",
         "import",
-        "compose-e2e-deployer",
+        account,
+        "--keystore-dir",
+        keystores,
         "--private-key",
         ANVIL_PRIVATE_KEY,
         "--unsafe-password",
         password,
       ], { cwd: harness.projectRoot, env: { ...process.env, ...childEnv }, stdio: "pipe" });
+
+      // Native Foundry resolves --account from the Windows profile, ignoring HOME.
+      if (process.platform === "win32") {
+        const directory = path.join(os.homedir(), ".foundry", "keystores");
+        await fs.mkdir(directory, { recursive: true });
+        const target = path.join(directory, account);
+        await fs.copyFile(path.join(keystores, account), target, fs.constants.COPYFILE_EXCL);
+        copiedKeystore = target;
+      }
 
       await harness.writeComposeJson(BASE_FACETS, harness.rpcUrl);
 
@@ -202,7 +217,7 @@ describe.sequential("deploy pipeline E2E", () => {
         "setup",
         "deployer",
         "--foundry-account",
-        "compose-e2e-deployer",
+        account,
         "--chain",
         "local",
       ], childEnv);
@@ -249,6 +264,7 @@ describe.sequential("deploy pipeline E2E", () => {
       const deployment = await harness.readDeployment();
       expect(deployment.deployer?.toLowerCase()).toBe(deployerAddress.toLowerCase());
     } finally {
+      if (copiedKeystore) await fs.unlink(copiedKeystore);
       await fs.rm(passwordFile, { force: true });
       await fs.rm(home, { recursive: true, force: true });
     }

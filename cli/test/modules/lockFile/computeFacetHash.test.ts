@@ -1,10 +1,11 @@
+import type { Address } from "viem";
 import { describe, expect, it } from "vitest";
 import { HashingAdapter } from "../../../src/adapters/IHashingAdapter/adapter";
 import { LockFileModule } from "../../../src/modules/lockFile/module";
 
 describe("LockFileModule.computeFacetHash", () => {
   it("computes consistent hash for same addresses", () => {
-    const addresses = [
+    const addresses: Address[] = [
       "0x1234567890abcdef1234567890abcdef12345678",
       "0xabcdef1234567890abcdef1234567890abcdef12",
     ];
@@ -16,7 +17,7 @@ describe("LockFileModule.computeFacetHash", () => {
   });
 
   it("normalizes to lowercase before hashing", () => {
-    const addresses = [
+    const addresses: Address[] = [
       "0xABCDEF1234567890ABCDEF1234567890ABCDEF12",
       "0x1234567890abcdef1234567890abcdef12345678",
     ];
@@ -26,11 +27,11 @@ describe("LockFileModule.computeFacetHash", () => {
   });
 
   it("sorts addresses lexicographically", () => {
-    const addresses1 = [
+    const addresses1: Address[] = [
       "0x9876543210fedcba9876543210fedcba98765432",
       "0x1234567890abcdef1234567890abcdef12345678",
     ];
-    const addresses2 = [
+    const addresses2: Address[] = [
       "0x1234567890abcdef1234567890abcdef12345678",
       "0x9876543210fedcba9876543210fedcba98765432",
     ];
@@ -43,10 +44,10 @@ describe("LockFileModule.computeFacetHash", () => {
   });
 
   it("produces different hashes for different addresses", () => {
-    const addresses1 = [
+    const addresses1: Address[] = [
       "0x1234567890abcdef1234567890abcdef12345678",
     ];
-    const addresses2 = [
+    const addresses2: Address[] = [
       "0xabcdef1234567890abcdef1234567890abcdef12",
     ];
 
@@ -57,7 +58,7 @@ describe("LockFileModule.computeFacetHash", () => {
   });
 
   it("handles single address", () => {
-    const addresses = [
+    const addresses: Address[] = [
       "0x1234567890abcdef1234567890abcdef12345678",
     ];
 
