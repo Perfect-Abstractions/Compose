@@ -77,7 +77,8 @@ export const BytecodeValidationModule = {
     const chainKey = String(ctx.param.chainKey);
     const instance = String(ctx.param.instance ?? DEFAULT_INSTANCE);
     const diamondAddress = getAddress(String(ctx.param.diamondAddress));
-    const blockNumber = await dependencies.rpc.getBlockNumber();
+    const blockNumber = typeof ctx.param.blockNumber === "bigint"
+      ? ctx.param.blockNumber : await dependencies.rpc.getBlockNumber();
     let rawFacets;
     try {
       rawFacets = await dependencies.diamond.facets(diamondAddress, { blockNumber });

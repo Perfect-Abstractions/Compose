@@ -12,6 +12,7 @@ import { RemovePipeline } from "../../pipelines/removePipeline";
 import { DeployPipeline } from "../../pipelines/deployPipeline";
 import { AccountPipeline } from "../../pipelines/accountPipeline";
 import { StatusPipeline } from "../../pipelines/statusPipeline";
+import { PreviewPipeline } from "../../pipelines/previewPipeline";
 
 /**
  * Pipeline builder module that routes CLI commands to their corresponding pipelines.
@@ -33,6 +34,9 @@ export const PipelineBuilderModule = {
    */
   async route(ctx: ComposeContext): Promise<ComposeContext> {
     switch (ctx.param.command) {
+      case "preview":
+        ctx.state.commandSelected = { success: true, result: { command: "preview" }, error: null };
+        return PreviewPipeline.execute(ctx);
       case "status":
         ctx.state.commandSelected = { success: true, result: { command: "status" }, error: null };
         return StatusPipeline.execute(ctx);
