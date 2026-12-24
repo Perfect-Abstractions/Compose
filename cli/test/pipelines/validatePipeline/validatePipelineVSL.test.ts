@@ -52,6 +52,34 @@ function emptyReport() {
 }
 
 describe("validate pipeline", () => {
+  it("includes only storage reached through direct and transitive calls to an imported Mod", async () => {
+    const harness = await createValidatePipelineHarness(["ModFacet"], ["CounterMod"]);
+    try {
+      const result = await ValidatePipeline.execute(harness.ctx);
+      const layout = ValidationModule.getVirtualStorageLayoutValidationState(result)?.result;
+
+      expect(layout?.records).toHaveLength(2);
+      expect(layout?.records).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+          sourceName: "src/CounterMod.sol",
+          virtualPath: "compose.fixture.counter",
+          source: "erc8042",
+          structName: "CounterStorage",
+        }),
+        expect.objectContaining({
+          sourceName: "src/CounterMod.sol",
+          virtualPath: "compose.fixture.limit",
+          source: "slot-assignment",
+          structName: "LimitStorage",
+        }),
+      ]));
+      expect(layout?.warnings).toEqual([]);
+      expect(result.state.validatePipeline?.success).toBe(true);
+    } finally {
+      await harness.cleanup();
+    }
+  }, 30_000);
+
   it("passes source validation and skips bytecode validation when compose.lock is absent", async () => {
     const harness = await createValidatePipelineHarness([
       "FullStorageFacet",
