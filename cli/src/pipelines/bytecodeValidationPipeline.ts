@@ -15,6 +15,7 @@ export const BytecodeValidationPipeline = {
         {
           key: DependencyKey.RPC,
           params: {
+            resolvedChain: ctx.param.resolvedChain,
             chainKey: ctx.param.chainKey,
             projectRoot: String(ctx.param.projectRoot),
           },
@@ -22,6 +23,7 @@ export const BytecodeValidationPipeline = {
         {
           key: DependencyKey.Diamond,
           params: {
+            resolvedChain: ctx.param.resolvedChain,
             chainKey: ctx.param.chainKey,
             projectRoot: String(ctx.param.projectRoot),
           },
