@@ -20,6 +20,7 @@ const defaultFacets = [
 /** Creates a Foundry project containing compatible and incompatible storage facets. */
 export async function createValidatePipelineHarness(
   facets: string[] = defaultFacets,
+  dependencies: string[] = [],
 ): Promise<ValidatePipelineHarness> {
   const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), "compose-validate-pipeline-"));
   const sourceRoot = path.join(projectRoot, "src");
@@ -27,9 +28,9 @@ export async function createValidatePipelineHarness(
   const ctx = Context.create();
 
   await fs.mkdir(sourceRoot, { recursive: true });
-  await Promise.all(facets.map((facet) => fs.copyFile(
-    path.join(fixtureRoot, `${facet}.sol`),
-    path.join(sourceRoot, `${facet}.sol`),
+  await Promise.all([...facets, ...dependencies].map((source) => fs.copyFile(
+    path.join(fixtureRoot, `${source}.sol`),
+    path.join(sourceRoot, `${source}.sol`),
   )));
   await fs.writeFile(
     path.join(projectRoot, "foundry.toml"),

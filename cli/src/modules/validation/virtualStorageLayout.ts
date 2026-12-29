@@ -113,10 +113,8 @@ type StorageRoot = {
 };
 
 type StorageScope = {
-  completeContractIds: Set<number>;
+  structIds: Set<number>;
   routineIds: Set<number>;
-  referencedDeclarationIds: Set<number>;
-  rootOwnerIds: Set<number>;
 };
 
 const CODE = {
@@ -153,7 +151,7 @@ export function buildVirtualStorageLayout(
     const contractId = Number(contract.id);
     const storageScope = traceFacetStorageScope(index, [contractId]);
     const facetRoots = [
-      ...findExplicitRoots(index, storageScope),
+      ...findExplicitRoots(index, storageScope, facet.contractName),
       ...findImplicitRoots(index, [contract]),
     ];
     roots.push(...facetRoots);
@@ -591,45 +589,38 @@ function scalarType(
   };
 }
 
-function findExplicitRoots(index: AstIndex, scope: StorageScope): StorageRoot[] {
+function findExplicitRoots(index: AstIndex, scope: StorageScope, facetName: string): StorageRoot[] {
   const roots: StorageRoot[] = [];
 
-  for (const contractId of scope.rootOwnerIds) {
-    const contract = index.contractsById.get(contractId);
-    if (!contract) continue;
-    const contractName = stringValue(contract.name);
-    const sourceName = sourceNameFor(contract, index);
+  // File-level declarations have a source file but no contract owner.
+  for (const structId of scope.structIds) {
+    const struct = index.nodesById.get(structId);
+    if (!struct) continue;
+    const annotation = storageAnnotation(struct.documentation);
+    if (!annotation) continue;
+    roots.push({
+      id: annotation.id,
+      source: annotation.standard,
+      sourceName: sourceNameFor(struct, index),
+      contractName: storageOwnerName(structId, index, facetName),
+      structName: stringValue(struct.name),
+      structId,
+    });
+  }
 
-    for (const node of childNodes(contract, "nodes")) {
-      if (node.nodeType === "StructDefinition") {
-        const annotation = storageAnnotation(node.documentation);
-        const declarationId = typeof node.id === "number" ? node.id : null;
-        const belongsToCompleteContract = scope.completeContractIds.has(contractId);
-        const isReferenced = declarationId !== null && scope.referencedDeclarationIds.has(declarationId);
-        if (annotation && declarationId !== null && (belongsToCompleteContract || isReferenced)) {
-          roots.push({
-            id: annotation.id,
-            source: annotation.standard,
-            sourceName,
-            contractName,
-            structName: stringValue(node.name),
-            structId: node.id,
-          });
-        }
-      }
-
-      if (
-        node.nodeType === "FunctionDefinition" &&
-        typeof node.id === "number" &&
-        scope.routineIds.has(node.id)
-      ) {
-        const root = slotAssignmentRoot(node, contract, index);
-        if (root) roots.push(root);
-      }
-    }
+  for (const routineId of scope.routineIds) {
+    const routine = index.nodesById.get(routineId);
+    if (routine?.nodeType !== "FunctionDefinition") continue;
+    const root = slotAssignmentRoot(routine, storageOwnerName(routineId, index, facetName), index);
+    if (root) roots.push(root);
   }
 
   return roots;
+}
+
+function storageOwnerName(nodeId: number, index: AstIndex, facetName: string): string {
+  const ownerId = index.ownerContractByNodeId.get(nodeId);
+  return ownerId === undefined ? facetName : stringValue(index.contractsById.get(ownerId)?.name);
 }
 
 function findImplicitRoots(index: AstIndex, contracts: AstNode[]): StorageRoot[] {
@@ -675,7 +666,7 @@ function findImplicitRoots(index: AstIndex, contracts: AstNode[]): StorageRoot[]
 
 function slotAssignmentRoot(
   fn: AstNode,
-  contract: AstNode,
+  contractName: string,
   index: AstIndex,
 ): StorageRoot | null {
   const returnParameter = childNodes(astNode(fn.returnParameters), "parameters").find(
@@ -712,8 +703,8 @@ function slotAssignmentRoot(
     ? {
         id: namespace,
         source: "slot-assignment",
-        sourceName: sourceNameFor(contract, index),
-        contractName: stringValue(contract.name),
+        sourceName: sourceNameFor(fn, index),
+        contractName,
         structName: stringValue(struct.name),
         structId: struct.id,
       }
@@ -797,8 +788,7 @@ function buildAstIndex(sources: SolidityAstSource[]): AstIndex {
 function traceFacetStorageScope(index: AstIndex, facetContractIds: number[]): StorageScope {
   const completeContractIds = new Set<number>();
   const routineIds = new Set<number>();
-  const referencedDeclarationIds = new Set<number>();
-  const rootOwnerIds = new Set<number>();
+  const structIds = new Set<number>();
   const storageExecutionOwnerIds = new Set<number>();
   const routineQueue: number[] = [];
 
@@ -814,8 +804,12 @@ function traceFacetStorageScope(index: AstIndex, facetContractIds: number[]): St
         : [];
     lineageIds.forEach((contractId) => {
       completeContractIds.add(contractId);
-      rootOwnerIds.add(contractId);
       storageExecutionOwnerIds.add(contractId);
+      const owner = index.contractsById.get(contractId);
+      if (!owner) return;
+      for (const node of childNodes(owner, "nodes")) {
+        if (node.nodeType === "StructDefinition" && typeof node.id === "number") structIds.add(node.id);
+      }
     });
 
     for (const routineId of facetRuntimeEntryIds(lineageIds, index)) {
@@ -832,16 +826,11 @@ function traceFacetStorageScope(index: AstIndex, facetContractIds: number[]): St
     routineIds.add(routineId);
 
     const routineOwnerId = index.ownerContractByNodeId.get(routineId);
-    if (routineOwnerId !== undefined) rootOwnerIds.add(routineOwnerId);
 
     walkAst(routine, (node) => {
-      const declarationId = typeof node.referencedDeclaration === "number"
-        ? node.referencedDeclaration
-        : null;
-      if (declarationId !== null && declarationId >= 0) {
-        referencedDeclarationIds.add(declarationId);
-        const declarationOwnerId = index.ownerContractByNodeId.get(declarationId);
-        if (declarationOwnerId !== undefined) rootOwnerIds.add(declarationOwnerId);
+      const declarationId = node.referencedDeclaration;
+      if (typeof declarationId === "number" && index.nodesById.get(declarationId)?.nodeType === "StructDefinition") {
+        structIds.add(declarationId);
       }
 
       if (node.nodeType === "ModifierInvocation") {
@@ -860,12 +849,7 @@ function traceFacetStorageScope(index: AstIndex, facetContractIds: number[]): St
     });
   }
 
-  return {
-    completeContractIds,
-    routineIds,
-    referencedDeclarationIds,
-    rootOwnerIds,
-  };
+  return { structIds, routineIds };
 }
 
 function resolveFacetContract(index: AstIndex, facet: FacetReference): AstNode {
