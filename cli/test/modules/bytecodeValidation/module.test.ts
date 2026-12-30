@@ -172,7 +172,7 @@ describe("BytecodeValidationModule", () => {
       success: true,
       result: {
         complete: false,
-        facets: [{ uncertain: expect.stringContaining("this facet was not validated") }],
+        facets: [{ uncertain: "Runtime bytecode was unavailable at pinned block 100. This facet was not validated." }],
       },
     });
     expect(validator.validate).not.toHaveBeenCalled();

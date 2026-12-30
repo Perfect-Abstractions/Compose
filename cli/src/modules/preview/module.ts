@@ -8,7 +8,7 @@ import { locateComposeProjectFile } from "../../utils/composeProjectFile";
 import { loadPreviewProject } from "./project";
 import { observePreviewDiamond, readDesiredPreviewFacets } from "./evidence";
 import { buildUpgradePreview } from "./plan";
-import { showPreviewFailure, showUpgradePreview } from "./output";
+import { showPreviewFailure, showUpgradePreview, type PreviewDiagnostics } from "./output";
 import type { PreviewProject, PreviewSnapshot, UpgradePreviewPlan } from "./types";
 
 /** Read-only preview actions. Pipelines own execution status and child results. */
@@ -52,10 +52,10 @@ export const PreviewModule = {
     return ctx;
   },
 
-  report(ctx: ComposeContext, validationSuccess: boolean): ComposeContext {
+  report(ctx: ComposeContext, validationSuccess: boolean, diagnostics: PreviewDiagnostics): ComposeContext {
     const plan = (ctx.state.previewPlan as ModuleState<UpgradePreviewPlan>).result!;
     const success = plan.executable && validationSuccess;
-    showUpgradePreview(plan, success);
+    showUpgradePreview(plan, validationSuccess, diagnostics);
     ctx.state.preview = {
       success, result: plan,
       error: success ? null : {

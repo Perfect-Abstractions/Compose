@@ -117,6 +117,7 @@ describe("preview pipeline", () => {
 
   it("blocks an old bytecode write that contradicts the desired full-diamond VSL", async () => {
     const h = await createPreviewHarness();
+    const logs = vi.spyOn(console, "log");
     try {
       boundaries(h);
       const facets = h.config.diamonds.TestDiamond.facets as Record<string, unknown>;
@@ -128,6 +129,10 @@ describe("preview pipeline", () => {
       expect(result.state.previewBytecodeValidation.success).toBe(false);
       expect(result.status.success).toBe(false);
       expect((result.state.preview as ModuleState).error?.code).toBe("UPGRADE_VALIDATION_FAILED");
+      const output = logs.mock.calls.flat().join("\n");
+      expect(output).toMatch(/Unchanged facets:[\s\S]*Bytecode validation failed[\s\S]*Expected: address[\s\S]*Warnings:/);
+      expect(output.lastIndexOf("Bytecode validation warning")).toBeLessThan(output.indexOf("Bytecode validation failed"));
+      expect(output).toMatch(/Warnings:[\s\S]*Missing selector:[\s\S]*Errors:[\s\S]*Upgrade preview blocked/);
     } finally { await h.cleanup(); }
   }, 90_000);
 

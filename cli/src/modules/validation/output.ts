@@ -20,21 +20,25 @@ import {
  * selector and identifier collisions. Blocking failures are printed in red.
  *
  * @param ctx - The compose context with validation state populated.
+ * @param output - Destination for warnings and errors when composing reports.
  * @returns The context unchanged.
  */
-export async function showReport(ctx: ComposeContext): Promise<ComposeContext> {
+export async function showReport(
+  ctx: ComposeContext,
+  output: Pick<Console, "warn" | "error"> = console,
+): Promise<ComposeContext> {
   const facetScan = getFacetScanState(ctx);
   const scanWarnings = (facetScan?.result?.facets ?? [])
     .map((facet: FacetScanWarning) => facet)
     .filter((facet: FacetScanWarning) => facet.warnings.length > 0);
 
   if (scanWarnings.length > 0) {
-    console.warn(yellow("\nValidation warnings"));
+    output.warn(yellow("\nValidation warnings"));
     for (const facet of scanWarnings) {
-      console.warn(`\n${facet.facetName}`);
-      console.warn(`  ${facet.path}`);
+      output.warn(`\n${facet.facetName}`);
+      output.warn(`  ${facet.path}`);
       for (const warning of facet.warnings) {
-        console.warn(`  ${warning}`);
+        output.warn(`  ${warning}`);
       }
     }
   }
@@ -43,22 +47,22 @@ export async function showReport(ctx: ComposeContext): Promise<ComposeContext> {
   const selectorExportIssues = selectorExportValidation?.result?.issues ?? [];
 
   if (selectorExportIssues.length > 0) {
-    console.warn(yellow("\nSelector export warnings"));
+    output.warn(yellow("\nSelector export warnings"));
 
     for (const issue of selectorExportIssues) {
-      console.warn(`\n${issue.facetName}`);
-      console.warn(`  ${issue.path}`);
+      output.warn(`\n${issue.facetName}`);
+      output.warn(`  ${issue.path}`);
 
       if (issue.missingExportSelectorsFunction) {
-        console.warn("  Missing exportSelectors() function");
+        output.warn("  Missing exportSelectors() function");
       }
 
       if (issue.missingExports.length > 0) {
-        console.warn(`  Missing exports: ${issue.missingExports.join(", ")}`);
+        output.warn(`  Missing exports: ${issue.missingExports.join(", ")}`);
       }
 
       if (issue.extraExports.length > 0) {
-        console.warn(`  Extra exports: ${issue.extraExports.join(", ")}`);
+        output.warn(`  Extra exports: ${issue.extraExports.join(", ")}`);
       }
     }
   }
@@ -67,16 +71,16 @@ export async function showReport(ctx: ComposeContext): Promise<ComposeContext> {
   const virtualStorageLayoutWarnings = virtualStorageLayoutValidation?.result?.warnings ?? [];
 
   if (virtualStorageLayoutWarnings.length > 0) {
-    console.warn(yellow("\nVirtual storage warnings"));
+    output.warn(yellow("\nVirtual storage warnings"));
     for (const warning of virtualStorageLayoutWarnings) {
       const scope = warning.diamondName ? `${warning.diamondName} / ` : "";
       if (warning.contractName && warning.storagePath) {
-        console.warn(yellow(`\n${scope}${warning.contractName}: ${warning.storagePath}`));
-        console.warn(yellow(`  ${warning.message}`));
-        console.warn(yellow(`  ${warning.sourceName}`));
+        output.warn(yellow(`\n${scope}${warning.contractName}: ${warning.storagePath}`));
+        output.warn(yellow(`  ${warning.message}`));
+        output.warn(yellow(`  ${warning.sourceName}`));
       } else {
-        console.warn(yellow(`\n${scope}${warning.sourceName}`));
-        console.warn(yellow(`  ${warning.message}`));
+        output.warn(yellow(`\n${scope}${warning.sourceName}`));
+        output.warn(yellow(`  ${warning.message}`));
       }
     }
   }
@@ -84,15 +88,15 @@ export async function showReport(ctx: ComposeContext): Promise<ComposeContext> {
   const selectorCollisionValidation = getSelectorCollisionValidationState(ctx);
 
   if (selectorCollisionValidation && !selectorCollisionValidation.success) {
-    console.error(red("\nValidation failed"));
-    console.error(red(selectorCollisionValidation.error?.message ?? "Validation failed."));
+    output.error(red("\nValidation failed"));
+    output.error(red(selectorCollisionValidation.error?.message ?? "Validation failed."));
 
     for (const collision of selectorCollisionValidation.result?.collisions ?? []) {
       const scope = collision.diamondName ? `${collision.diamondName} / ` : "";
-      console.error(`\n${scope}${collision.selector}`);
+      output.error(`\n${scope}${collision.selector}`);
       for (const owner of collision.owners) {
-        console.error(`  ${owner.facetName}: ${owner.signature}`);
-        console.error(`    ${owner.path}`);
+        output.error(`  ${owner.facetName}: ${owner.signature}`);
+        output.error(`    ${owner.path}`);
       }
     }
 
@@ -103,27 +107,27 @@ export async function showReport(ctx: ComposeContext): Promise<ComposeContext> {
     const hasCollisions = (virtualStorageLayoutValidation.result?.collisions.length ?? 0) > 0;
 
     if (hasCollisions) {
-      console.error(red("\nValidation failed"));
-      console.error(red(virtualStorageLayoutValidation.error?.message ?? "Validation failed."));
+      output.error(red("\nValidation failed"));
+      output.error(red(virtualStorageLayoutValidation.error?.message ?? "Validation failed."));
     }
 
     if (!hasCollisions && unsupported.length === 0) {
-      console.error(red("\nValidation failed"));
-      console.error(red(virtualStorageLayoutValidation.error?.message ?? "Validation failed."));
+      output.error(red("\nValidation failed"));
+      output.error(red(virtualStorageLayoutValidation.error?.message ?? "Validation failed."));
     }
 
     if (unsupported.length > 0) {
-      console.warn(yellow("\nValidation incomplete"));
-      console.warn(yellow("Storage layout compatibility could not be proven."));
+      output.warn(yellow("\nValidation incomplete"));
+      output.warn(yellow("Storage layout compatibility could not be proven."));
       for (const item of unsupported) {
         const scope = item.diamondName ? `${item.diamondName} / ` : "";
-        console.warn(yellow(`\n${scope}${item.virtualPath}`));
+        output.warn(yellow(`\n${scope}${item.virtualPath}`));
         if (item.variables.length > 0) {
-          for (const variable of item.variables) printUncertainStorageVariable(variable);
+          for (const variable of item.variables) printUncertainStorageVariable(output, variable);
         } else {
           for (const record of item.records) {
-            console.warn(yellow(`  ${record.contractName}`));
-            console.warn(yellow(`    ${record.sourceName}`));
+            output.warn(yellow(`  ${record.contractName}`));
+            output.warn(yellow(`    ${record.sourceName}`));
           }
         }
       }
@@ -131,16 +135,16 @@ export async function showReport(ctx: ComposeContext): Promise<ComposeContext> {
 
     for (const collision of virtualStorageLayoutValidation.result?.collisions ?? []) {
       const scope = collision.diamondName ? `${collision.diamondName} / ` : "";
-      console.error(`\n${scope}${collision.virtualPath}`);
+      output.error(`\n${scope}${collision.virtualPath}`);
       if (collision.mismatches.length > 0) {
         for (const [index, mismatch] of collision.mismatches.entries()) {
-          if (index > 0) console.error("  " + "─".repeat(48));
-          printStorageVariable(mismatch.left);
-          console.error("");
-          printStorageVariable(mismatch.right);
+          if (index > 0) output.error("  " + "─".repeat(48));
+          printStorageVariable(output, mismatch.left);
+          output.error("");
+          printStorageVariable(output, mismatch.right);
         }
       } else {
-        for (const record of collision.records) printStorageRecord(record);
+        for (const record of collision.records) printStorageRecord(output, record);
       }
     }
 
@@ -149,14 +153,14 @@ export async function showReport(ctx: ComposeContext): Promise<ComposeContext> {
   const identifierCollisionValidation = getIdentifierCollisionValidationState(ctx);
 
   if (identifierCollisionValidation && !identifierCollisionValidation.success) {
-    console.error(red("\nValidation failed"));
-    console.error(red(identifierCollisionValidation.error?.message ?? "Validation failed."));
+    output.error(red("\nValidation failed"));
+    output.error(red(identifierCollisionValidation.error?.message ?? "Validation failed."));
 
     for (const collision of identifierCollisionValidation.result?.collisions ?? []) {
-      console.error(`\n${collision.identifier}`);
+      output.error(`\n${collision.identifier}`);
       for (const owner of collision.owners) {
-        console.error(`  ${owner.facetName}`);
-        console.error(`    ${owner.path}`);
+        output.error(`  ${owner.facetName}`);
+        output.error(`    ${owner.path}`);
       }
     }
   }
@@ -174,27 +178,27 @@ export function showIncomplete(): void {
   console.warn(yellow("\nValidation completed with warnings.\n"));
 }
 
-function printStorageVariable(variable: StorageVariableReference): void {
+function printStorageVariable(output: Pick<Console, "error">, variable: StorageVariableReference): void {
   const name = variable.structName
     ? `${variable.structName}.${variable.variableName}`
     : variable.variableName;
-  console.error(`  ${variable.contractName}: ${name}`);
-  console.error(`      Type: ${variable.typeName}`);
-  console.error(`      Storage path: ${variable.storagePath}`);
-  console.error(`      Source: ${variable.sourceName}`);
+  output.error(`  ${variable.contractName}: ${name}`);
+  output.error(`      Type: ${variable.typeName}`);
+  output.error(`      Storage path: ${variable.storagePath}`);
+  output.error(`      Source: ${variable.sourceName}`);
 }
 
-function printUncertainStorageVariable(variable: StorageVariableReference): void {
+function printUncertainStorageVariable(output: Pick<Console, "warn">, variable: StorageVariableReference): void {
   const name = variable.structName
     ? `${variable.structName}.${variable.variableName}`
     : variable.variableName;
-  console.warn(yellow(`  ${variable.contractName}: ${name}`));
-  console.warn(yellow(`      Type: ${variable.typeName}`));
-  console.warn(yellow(`      Storage path: ${variable.storagePath}`));
-  console.warn(yellow(`      Source: ${variable.sourceName}`));
+  output.warn(yellow(`  ${variable.contractName}: ${name}`));
+  output.warn(yellow(`      Type: ${variable.typeName}`));
+  output.warn(yellow(`      Storage path: ${variable.storagePath}`));
+  output.warn(yellow(`      Source: ${variable.sourceName}`));
 }
 
-function printStorageRecord(record: VirtualStorageLayoutRecord): void {
-  console.error(`  ${record.contractName}: ${record.structName ?? "storage layout"}`);
-  console.error(`    ${record.sourceName}`);
+function printStorageRecord(output: Pick<Console, "error">, record: VirtualStorageLayoutRecord): void {
+  output.error(`  ${record.contractName}: ${record.structName ?? "storage layout"}`);
+  output.error(`    ${record.sourceName}`);
 }

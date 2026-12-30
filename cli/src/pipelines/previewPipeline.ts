@@ -2,10 +2,12 @@ import type { ComposeContext, ModuleState } from "../context/types";
 import type { IFrameworkAdapter } from "../adapters/IFrameworkAdapter/interface";
 import { Context } from "../context/context";
 import { PreviewModule } from "../modules/preview/module";
+import { createPreviewDiagnostics } from "../modules/preview/output";
 import type { PreviewProject, PreviewSnapshot } from "../modules/preview/types";
 import { LockFileModule } from "../modules/lockFile/module";
 import type { LockFileState } from "../modules/lockFile/types";
 import type { VirtualStorageLayoutResult } from "../modules/validation/types";
+import { ValidationModule } from "../modules/validation/module";
 import { DependencyResolver } from "../resolver/dependencyResolver";
 import { DependencyKey } from "../resolver/dependencyKey";
 import { SourceValidationPipeline } from "./sourceValidationPipeline";
@@ -17,6 +19,7 @@ import { toComposeError } from "../utils/errors";
 /** Plan one ERC-8153 upgrade without transactions or config/lock writes. */
 export const PreviewPipeline = {
   async execute(ctx: ComposeContext): Promise<ComposeContext> {
+    const diagnostics = createPreviewDiagnostics();
     try {
       ctx = await PreviewModule.locateProject(ctx);
       ctx = await LockFileModule.readLockFile(ctx);
@@ -40,7 +43,9 @@ export const PreviewPipeline = {
       };
       const source = await SourceValidationPipeline.execute(sourceChild);
       ctx.state.previewSourceValidation = { success: source.status.success, state: source.state, status: source.status };
+      await ValidationModule.showReport(source, diagnostics);
       if (!source.status.success) {
+        diagnostics.flush(console.error);
         const error = source.status.error ?? {
           code: "UPGRADE_SOURCE_VALIDATION_FAILED", message: "Source validation failed.", nativeError: null,
         };
@@ -62,12 +67,13 @@ export const PreviewPipeline = {
       const bytecode = await BytecodeValidationPipeline.execute(bytecodeChild);
       ctx.state.previewBytecodeValidation = { success: bytecode.status.success, state: bytecode.state, status: bytecode.status };
       ctx = BytecodeValidationModule.mergeDeployments(ctx, [bytecode]);
-      showBytecodeValidationReport(ctx);
-      ctx = PreviewModule.report(ctx, bytecode.status.success);
+      showBytecodeValidationReport(ctx, diagnostics);
+      ctx = PreviewModule.report(ctx, bytecode.status.success, diagnostics);
       const result = ctx.state.preview as ModuleState;
       if (!result.success) ctx.status = { success: false, stopped: true, failedAt: "preview", error: result.error };
       return ctx;
     } catch (error) {
+      diagnostics.flush(console.error);
       const resolved = toComposeError(error, "UPGRADE_PREVIEW_FAILED", "Unable to preview upgrade.");
       ctx = PreviewModule.recordFailure(ctx, resolved);
       ctx.status = { success: false, stopped: true, failedAt: "preview", error: resolved };

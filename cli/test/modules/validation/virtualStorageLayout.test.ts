@@ -615,7 +615,7 @@ describe("virtual storage layout", () => {
     expect(result.collisions).toEqual([]);
     expect(result.warnings).toEqual([{
       sourceName: "src/OtherFacet.sol",
-      message: "OtherFacet: no storage pattern found; storage validation skipped for this facet.",
+      message: "OtherFacet: no storage pattern found. Storage validation skipped.",
     }]);
   });
 

@@ -159,7 +159,7 @@ export function buildVirtualStorageLayout(
     if (facetRoots.length === 0) {
       warnings.push({
         sourceName: sourceNameFor(contract, index),
-        message: `${facet.contractName}: no storage pattern found; storage validation skipped for this facet.`,
+        message: `${facet.contractName}: no storage pattern found. Storage validation skipped.`,
       });
     }
   }

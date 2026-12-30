@@ -13,6 +13,8 @@ describe("preview CLI with Anvil", () => {
       expect(initial.code, initial.stdout + initial.stderr).toBe(0);
       expect(initial.stdout).toContain("No upgrade required.");
       expect(initial.stdout).toContain("Unchanged facets: 3");
+      expect(initial.stdout).not.toContain("Warnings:");
+      expect(initial.stdout).not.toContain("Errors:");
 
       const sourceFile = path.join(h.root, "src", "PreviewFacets.sol");
       const source = await fs.readFile(sourceFile, "utf8");
@@ -36,7 +38,11 @@ describe("preview CLI with Anvil", () => {
       expect(update.code, update.stdout + update.stderr).toBe(0);
       expect(update.stdout).toContain("-> CounterFacetV2 (address pending deployment)");
       expect(update.stdout).toContain("+ AddedFacet");
-      expect(update.stdout).toContain("Missing selector:");
+      expect(update.stdout).toMatch(/Unchanged facets:[\s\S]*Virtual storage warnings[\s\S]*Warnings:[\s\S]*Missing selector:/);
+      expect(update.stdout).not.toContain("Errors:");
+      expect(update.stderr).not.toMatch(/Virtual storage warnings|Bytecode validation warning/);
+      const operations = update.stdout.slice(0, update.stdout.indexOf("Unchanged facets:"));
+      expect(operations).not.toMatch(/Virtual storage warnings|Bytecode validation warning/);
 
       delete facets.CounterFacetV2;
       delete facets.AddedFacet;
@@ -45,7 +51,8 @@ describe("preview CLI with Anvil", () => {
       await h.write();
       const split = await h.runPreview();
       expect(split.code, split.stdout + split.stderr).toBe(1);
-      expect(split.stdout).toContain("is still owned by");
+      expect(split.stdout).toMatch(/Errors:[\s\S]*is still owned by/);
+      expect(split.stdout).not.toContain("Warnings:");
       expect(split.stdout).toContain("not atomic");
       expect(split.stdout).not.toContain("Upgrade plan ready");
 

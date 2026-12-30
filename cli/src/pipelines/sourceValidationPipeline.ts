@@ -20,6 +20,6 @@ export const SourceValidationPipeline = {
       success: false, stopped: true, failedAt: "validationSourceProject",
       error: "error" in state ? state.error : null,
     };
-    return ValidationModule.showReport(ctx);
+    return ctx;
   },
 };

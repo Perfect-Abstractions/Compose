@@ -24,75 +24,78 @@ function deduplicateUncertainScopes(scopes: BytecodeUncertainScope[]): BytecodeU
 }
 
 /** Prints deployed-bytecode collisions and scoped warnings. */
-export function showBytecodeValidationReport(ctx: ComposeContext): void {
+export function showBytecodeValidationReport(
+  ctx: ComposeContext,
+  output: Pick<Console, "warn" | "error"> = console,
+): void {
   const state = ctx.state.bytecodeValidation as ModuleState<BytecodeValidationSummary> | undefined;
   if (!state || state.result?.skipped) return;
 
   if (!state.success && !state.result) {
-    console.error(red("\nBytecode validation failed"));
-    console.error(red(state.error?.message ?? "Bytecode validation failed."));
+    output.error(red("\nBytecode validation failed"));
+    output.error(red(state.error?.message ?? "Bytecode validation failed."));
     return;
   }
 
   for (const failure of state.result?.failures ?? []) {
-    console.error(red("\nBytecode validation failed"));
-    console.error(red(`  ${failure.message}`));
-    console.error(`${failure.diamondName} (${failure.chainKey}/${failure.instance})`);
-    console.error(`  ${failure.diamondAddress}`);
+    output.error(red("\nBytecode validation failed"));
+    output.error(red(`  ${failure.message}`));
+    output.error(`${failure.diamondName} (${failure.chainKey}/${failure.instance})`);
+    output.error(`  ${failure.diamondAddress}`);
   }
 
   for (const deployment of state.result?.deployments ?? []) {
     const scope = `${deployment.diamondName} (${deployment.chainKey}/${deployment.instance})`;
     if (deployment.introspectionError) {
-      console.error(red("\nDiamond introspection error"));
-      console.error(red(`  ${deployment.introspectionError}`));
-      console.error(`${scope} / ${deployment.diamondAddress}`);
+      output.error(red("\nDiamond introspection error"));
+      output.error(red(`  ${deployment.introspectionError}`));
+      output.error(`${scope} / ${deployment.diamondAddress}`);
       continue;
     }
     for (const facet of deployment.facets) {
       if (facet.error) {
-        console.error(red("\nBytecode validation failed"));
-        console.error(red(`  ${facet.error}`));
-        console.error(`${scope} / ${facet.address}`);
+        output.error(red("\nBytecode validation failed"));
+        output.error(red(`  ${facet.error}`));
+        output.error(`${scope} / ${facet.address}`);
         continue;
       }
       if (facet.uncertain) {
-        console.warn(yellow(`\nBytecode validation incomplete`));
-        console.warn(yellow(`  ${facet.uncertain}`));
-        console.warn(`${scope} / ${facet.address}`);
+        output.warn(yellow(`\nBytecode validation incomplete`));
+        output.warn(yellow(`  ${facet.uncertain}`));
+        output.warn(`${scope} / ${facet.address}`);
         continue;
       }
       if (!facet.report) continue;
 
       for (const collision of facet.report.collisions) {
-        console.error(red("\nBytecode validation failed"));
-        console.error(red(`  ${collision.reason}`));
-        console.error(`${scope} / ${facet.address}`);
-        console.error(`  ${collision.virtualPath}`);
-        printAffectedSources(collision.sourceNames, (message) => console.error(message));
-        console.error(`  Expected: ${collision.expectedType}`);
-        console.error(`  Observed: ${collision.observedType}`);
-        console.error(`  Selector: ${collision.location.selector}`);
-        if (collision.location.pc !== undefined) console.error(`  PC: ${collision.location.pc}`);
+        output.error(red("\nBytecode validation failed"));
+        output.error(red(`  ${collision.reason}`));
+        output.error(`${scope} / ${facet.address}`);
+        output.error(`  ${collision.virtualPath}`);
+        printAffectedSources(collision.sourceNames, (message) => output.error(message));
+        output.error(`  Expected: ${collision.expectedType}`);
+        output.error(`  Observed: ${collision.observedType}`);
+        output.error(`  Selector: ${collision.location.selector}`);
+        if (collision.location.pc !== undefined) output.error(`  PC: ${collision.location.pc}`);
       }
 
       for (const uncertain of deduplicateUncertainScopes(facet.report.uncertainScopes)) {
-        console.warn(yellow("\nBytecode validation warning"));
-        console.warn(yellow(`  ${uncertain.reason}`));
-        console.warn(`${scope} / ${facet.address}`);
-        console.warn(`  ${uncertain.virtualPath ?? uncertain.location.symbolicPath}`);
-        printAffectedSources(uncertain.sourceNames, (message) => console.warn(message));
+        output.warn(yellow("\nBytecode validation warning"));
+        output.warn(yellow(`  ${uncertain.reason}`));
+        output.warn(`${scope} / ${facet.address}`);
+        output.warn(`  ${uncertain.virtualPath ?? uncertain.location.symbolicPath}`);
+        printAffectedSources(uncertain.sourceNames, (message) => output.warn(message));
       }
       for (const diagnostic of facet.report.diagnostics) {
-        console.warn(yellow("\nBytecode validation warning"));
-        console.warn(yellow(`  ${diagnostic.message}`));
-        console.warn(`${scope} / ${facet.address}`);
-        console.warn(`  ${diagnostic.symbolicPath}`);
+        output.warn(yellow("\nBytecode validation warning"));
+        output.warn(yellow(`  ${diagnostic.message}`));
+        output.warn(`${scope} / ${facet.address}`);
+        output.warn(`  ${diagnostic.symbolicPath}`);
       }
       for (const warning of facet.report.delegatecallWarnings) {
-        console.warn(yellow("\nBytecode validation warning"));
-        console.warn(yellow(`  delegatecall at PC ${warning.pc}: ${warning.reason}`));
-        console.warn(`${scope} / ${facet.address}`);
+        output.warn(yellow("\nBytecode validation warning"));
+        output.warn(yellow(`  delegatecall at PC ${warning.pc}: ${warning.reason}`));
+        output.warn(`${scope} / ${facet.address}`);
       }
     }
   }
