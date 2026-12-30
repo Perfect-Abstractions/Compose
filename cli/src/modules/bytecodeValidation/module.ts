@@ -77,7 +77,8 @@ export const BytecodeValidationModule = {
     const chainKey = String(ctx.param.chainKey);
     const instance = String(ctx.param.instance ?? DEFAULT_INSTANCE);
     const diamondAddress = getAddress(String(ctx.param.diamondAddress));
-    const blockNumber = await dependencies.rpc.getBlockNumber();
+    const blockNumber = typeof ctx.param.blockNumber === "bigint"
+      ? ctx.param.blockNumber : await dependencies.rpc.getBlockNumber();
     let rawFacets;
     try {
       rawFacets = await dependencies.diamond.facets(diamondAddress, { blockNumber });
@@ -110,7 +111,7 @@ export const BytecodeValidationModule = {
           facets.push({
             address,
             report: null,
-            uncertain: `Runtime bytecode was unavailable at pinned block ${blockNumber}; this facet was not validated.`,
+            uncertain: `Runtime bytecode was unavailable at pinned block ${blockNumber}. This facet was not validated.`,
             error: null,
           });
           continue;

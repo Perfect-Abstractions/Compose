@@ -19,7 +19,7 @@ export type ExecutionStatus = {
 
 export type ChildPipelineState = {
   success: boolean;
-  state: Record<string, ModuleState>;
+  state: Record<string, ModuleState | ChildPipelineState>;
   status: ExecutionStatus;
 };
 

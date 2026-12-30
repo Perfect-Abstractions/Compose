@@ -128,6 +128,39 @@ compose remove --create-manifest remove-legacy --diamond my-token
 
 The options are the same as `compose install`. Facet arguments take the same forms as install — a catalog or project contract name, or a `path.sol:ContractName` reference — and both resolve to the registered facet name. In an interactive terminal, direct removals ask for confirmation. `--manifest` accepts a file path or a name under `compose/facet-batches/`.
 
+### Upgrade Preview
+
+```bash
+compose preview --diamond MyDiamond --chain local --instance default
+```
+
+Preview reads the desired facets from `compose.json` and only uses the selected
+`compose.lock` record to locate the diamond. It reads current facets, exported
+selectors and runtime code from chain at one pinned block. Unchanged code is
+compared after metadata normalization. Facet names in the lock are not required
+to reconstruct the current composition.
+
+The plan adds facets whose selectors are free before the upgrade and removes
+facets whose selectors are no longer needed. A replacement can proceed when
+only one existing facet still owns selectors it needs. Preview picks the ready
+pair with the most shared selectors (excluding `exportSelectors()`), releases
+the old facet's routes and repeats. Blocked changes are reported separately.
+
+Source storage and selector validation, plus deployed
+bytecode storage validation against the desired full-diamond layout, run before
+the plan is declared ready. Lost selectors produce warnings. Selector duplicates
+and storage contradictions block the preview.
+
+The preview also checks ERC-8153's add, replace, remove execution order. Selector
+redistribution can require reorganizing the facets or two separately reviewed
+transactions. That alternative is not atomic and must preserve upgrade access.
+
+Preview never sends transactions or writes config/lock files. Compilation may
+refresh framework artifacts. New facet addresses remain unresolved. A successful
+preview is not execution authorization, and chain state must be checked again
+before a later upgrade is broadcast. Unresolved compiler substitutions cannot
+prove a facet unchanged and are reported as warnings.
+
 ### Facet batch manifests
 
 Manifests are versioned JSON files and can be reviewed or edited before applying. Install manifests accept catalog names or explicit local/package references:

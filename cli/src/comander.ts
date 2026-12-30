@@ -82,6 +82,14 @@ export function buildProgram(): Command {
     .option("--redeploy", "Abandon the existing lock record and plan a fresh deployment");
 
   program
+    .command("preview")
+    .description("Preview a validated ERC-8153 upgrade plan without broadcasting")
+    .option("--diamond <name>", "Diamond name from compose.json")
+    .option("--chain <chain-key>", "Chain key from compose.json", "local")
+    .option("--instance <name>", "Deployment instance name", "default")
+    .option("--project-root <dir>", "Compose project directory");
+
+  program
     .command("status")
     .description("Compare recorded facet addresses and local compiled code with on-chain state")
     .option("--diamond <name>", "Diamond name from compose.json or compose.lock")
